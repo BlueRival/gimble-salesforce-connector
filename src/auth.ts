@@ -40,7 +40,7 @@ function credentialsOf(token: Token): Credentials {
   return Credentials.parse({
     kind: 'oauth',
     accessToken: token.access_token,
-    attributes: { instanceUrl: token.instance_url.replace(/\/+$/, '') },
+    attributes: { instanceUrl: new URL(token.instance_url).origin },
     ...(token.refresh_token === undefined ? {} : { refreshToken: token.refresh_token }),
     ...(granted === undefined ? {} : { scopes: granted }),
   });
