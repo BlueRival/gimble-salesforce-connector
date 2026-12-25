@@ -23,5 +23,5 @@ test('the live suite passes against the sandbox', async () => {
     signIn: await browserSignIn({ port: 8765 }),
     ...fixtures,
   });
-  expect(report).toMatchObject({ ok: true, live: { passed: true } });
+  expect(report).toMatchObject({ ok: true, live: { passed: true, problems: [] } });
 });
