@@ -1,0 +1,168 @@
+# Decisions about Salesforce
+
+What this connector does where Salesforce leaves a choice, and what is not settled yet. "The contract", "the spec" and section
+numbers without a file name mean the documents in https://github.com/BlueRival/gimble/tree/main/.agents.
+
+- Notes: `vendors/salesforce.md`.
+- API: REST API, version pinned in one constant (`v67.0` at the time of writing); changing it is a reviewed change.
+  Lead conversion is the one call outside REST (see Objects).
+- Auth: OAuth 2.0 authorization code with PKCE (S256) through an external client app; connected apps can no longer
+  be created. `tenancy: one_per_grant`. The org id is `tenant.tenantId`. The org's My Domain URL from the token
+  response is stored in `credentials.attributes.instanceUrl`, and every call goes to it. `apiBase` is
+  `<instanceUrl>/services/data/<version>`. Revoke endpoint exists. `refreshTokenRotation: 'unknown'` until settled.
+- Environments: a factory option `loginHost`, default `login.salesforce.com`; sandboxes use the sandbox login host
+  (unsettled, below).
+- allowedHosts: `login.salesforce.com`, the sandbox login host once settled, `*.my.salesforce.com`.
+- Objects:
+  - user: `User`, read only.
+  - company: `Account`. Person accounts (an account that is also a person) are returned as companies, with the
+    person fields in `customFields`; they are not returned as contacts in version 1. Every field describe gives
+    that has no unified home is in `customFields`, standard fields included. `Phone` is the one work number and
+    `Fax` the one fax number; `Billing...` and `Shipping...` fields are the one billing and one shipping address; a
+    write with any other kind, or two of one kind, is `validation_failed`. An account has no status, so `status` is
+    not readable. `domain` is read from `Website`. Records are read with a SOQL query, a get by `WHERE Id = '<id>'`,
+    so a get reads the same columns as a list, relationship fields included. A create or update is read back the same
+    way, since the vendor answers with the id only.
+  - contact: `Contact`. `companyId` from `AccountId`, the primary account only. `name` is `Name`, read only;
+    `LastName` is required on create. One email (`Email`, kind `other`); `Phone` is `work` and primary,
+    `MobilePhone` `mobile`, `HomePhone` `home`, `OtherPhone` `other`, `Fax` `fax`; `Mailing...` and `Other...` fields
+    are the one mailing and one other address. A written list sets every field of its kind and empties the kinds it
+    leaves out; two of one kind, or another kind, is `validation_failed`. `birthday` from `Birthdate`. Fields with no
+    unified home are in `customFields`, standard ones included; status is not readable; reads and read-backs are
+    SOQL queries, as for companies.
+  - lead: `Lead`. The query also reads `Owner.Type`: when it is not `User`, `ownerId` is absent and the owner id is
+    in `customFields.owner_queue`, a read-only `text` field that Gimble adds to the lead's definitions (the key HubSpot
+    uses). `name` is `Name`, read only; `lastName` (`LastName`) and `companyName` (`Company`) are required on create
+    and cannot be cleared, nor can `leadStatus` (`Status`) or `ownerId`. `website` from `Website`, `source` from
+    `LeadSource`. One email (`Email`, kind `other`); `Phone` is `work` and primary, `MobilePhone` `mobile`, `Fax`
+    `fax`; the address fields with no prefix (`Street`, `City`, ...) are the one address, kind `other`. `converted`
+    from `IsConverted`; `convertedCompanyId`, `convertedContactId` and `convertedDealId` from `ConvertedAccountId`,
+    `ConvertedContactId` and `ConvertedOpportunityId`, all read only. `convertedAt` is not readable: `ConvertedDate`
+    is a date, not an instant, and stays in `customFields`. Status is not readable.
+  - deal: `Opportunity`. `contactIds` from `OpportunityContactRole`, read in the same query by the subquery `(SELECT
+ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; the order of the other contacts is
+    the CRM's. The opportunity's `ContactId` (read only, the primary contact) is not mapped to `contactIds`, so it is a
+    custom field value, like the other standard fields with no unified field. Writing `contactIds` makes the deal's
+    contact roles match the list, the first one primary, in one `POST composite` call with `allOrNone: true` and
+    `collateSubrequests: false`, so a write that fails rolls back whole and never stops halfway: there is no `partial`.
+    A create sends the opportunity, then one `composite/sobjects` create of the roles, which name the new opportunity by
+    the reference `@{record.id}`. An update first reads the deal's roles (`Id`, `ContactId`, `IsPrimary`), then sends
+    the opportunity's `PATCH`, a `composite/sobjects` delete of the roles whose contact left the list, a
+    `composite/sobjects` update of `IsPrimary` on kept roles whose flag changes (the old primary first), and a
+    `composite/sobjects` create of the new roles, each only when it has rows. A kept role keeps its `Role`. Clearing
+    `contactIds` deletes every role. A write that would create or delete more than 200 roles at once (the limit of one
+    `composite/sobjects` call) is `validation_failed` before any call. The composite call answers 200 even when it
+    fails: `classify` finds the subrequest whose error is not `PROCESSING_HALTED` or
+    `ALL_OR_NONE_OPERATION_ROLLED_BACK`, and classifies it by its status and code as any other answer. A write with no
+    `contactIds` sends the opportunity alone, as before. `outcome` from the opportunity's `IsClosed` and `IsWon`, which
+    follow its stage. `stageId` is `StageName`, `name` `Name`, `closeDate` `CloseDate` (both required on create and not
+    clearable), `amount` `Amount`, `probability` `Probability`, `companyId` `AccountId`, `ownerId` `OwnerId`, `source`
+    `LeadSource`. `pipelineId` is always the one pipeline and is not sent. A create with no stage reads the stages and
+    starts the deal in the first open one; with none open it is `validation_failed`. `amount` is read only when the
+    opportunity has line items (the vendor ignores writes to it then): an update that changes or clears it first reads
+    `HasOpportunityLineItem`, and a write returns `validation_failed`. `lostReason` and `closedAt` are not readable:
+    there is no standard field for either, and `CloseDate` is a date. Status is not readable.
+  - pipeline: one pipeline per sales process. Until reading sales processes is settled, one pipeline with id
+    `default`, named "Opportunity stages", with every active `OpportunityStage` in `SortOrder`, read in one query (more
+    than one page is `unsupported`), and a README note saying so. A stage's id is its `ApiName`, the value an
+    opportunity's `StageName` holds; its name is `MasterLabel`; its probability is `DefaultProbability`.
+  - task: `Task` rows matching `(TaskSubtype = null OR TaskSubtype != 'Call')`, with the null branch written out
+    because the SOQL reference does not say whether `!=` matches null. Every query, read-back, update and delete is
+    limited to those rows: an update or a delete first runs `SELECT Id FROM Task WHERE Id = ... AND <filter>`, and
+    no row is `not_found`. `subject` is `Subject`, `body` `Description`, `due` `ActivityDate` (`dueKinds: ['date']`;
+    an instant is `validation_failed`), `taskStatus` `Status`, `priority` `Priority` (`High`, `Normal`, `Low`; any
+    other value is left out), `completedAt` `CompletedDateTime` (read only). `ownerId` is `OwnerId`, read only when
+    `Owner.Type` is `User`. Links: `WhoId` is a contact or a lead and `WhatId` a company or a deal, chosen by
+    `Who.Type` and `What.Type`; links to other objects are left out on read, and a write with more than one of each
+    is `validation_failed`. A write of links sends both fields, null for the one left out. `done` is `IsClosed`,
+    which the vendor sets from the status and which no one can write, so the features declare `done` written
+    through `taskStatus` (connector contract section 2). A write that gives `done` reads the `TaskStatus` rows
+    (`ApiName`, `IsClosed`, `IsDefault`, in `SortOrder`) and sends the given `taskStatus` when it agrees with `done`,
+    or else the default status that agrees, or the first one when the default does not; a `taskStatus` that
+    disagrees with `done` is `validation_failed`, and an account with no fitting status is too.
+    Unsettled: whether `!=` matches null; whether `Status` holds the `ApiName` of a `TaskStatus` row; Shared
+    Activities (`TaskWhoIds`, more than one person per task); recurring tasks, whose `ActivityDate` cannot be set;
+    links to `What` objects other than accounts and opportunities.
+  - call: `Task` rows matching `TaskSubtype = 'Call'`, limited as for tasks. `subject` is `Subject`, `body`
+    `Description`, `ownerId` `OwnerId` (as for tasks), `at` `ActivityDate` as midnight UTC (`timePrecision: 'day'`;
+    a call with no `ActivityDate` reads the UTC day of `CreatedDate`), `direction` `CallType` (`Inbound`,
+    `Outbound`; `Internal` is left out), `durationSeconds` `CallDurationInSeconds`, `outcome` `CallDisposition` (free
+    text of 255 characters). Links as for tasks. `phone` and `bodyHtml` are not declared. A create sends
+    `TaskSubtype: 'Call'`, which cannot be updated, and a closed `Status`, the default closed `TaskStatus` row or the
+    first closed one, because a logged call has happened; an account with no closed status is `rejected`. `Status`,
+    `Priority`, `IsClosed` and `CompletedDateTime` are custom fields of a call. Unsettled: whether the call fields
+    exist in an org without Salesforce CRM Call Center, where the reference says they are available; whether a call
+    logged in the vendor's interface sets `ActivityDate`.
+  - meeting: `Event`. `subject` is `Subject`, `body` `Description`, `location` `Location`, `ownerId` `OwnerId` (as
+    for tasks), links as for tasks. A meeting that is not all day reads `startAt` from `StartDateTime` (else
+    `ActivityDateTime`) and `endAt` from `EndDateTime` (else the start plus `DurationInMinutes`). An all-day meeting
+    (`IsAllDayEvent`) reads `startAt` as midnight UTC of `ActivityDate` and `endAt` as midnight UTC of the day after
+    `EndDate` (else one day after the start). A write that changes `startAt`, `endAt` or `allDay` first reads the
+    meeting, fills in what the change leaves out (an end not given keeps the meeting's length), and sends the whole
+    timing: `IsAllDayEvent`, then `StartDateTime` and `EndDateTime`, or for an all-day meeting `ActivityDate` and
+    `DurationInMinutes` of 1440 a day. An all-day start that is not midnight UTC, or an end that is not whole days
+    after it, is `validation_failed`. `bodyHtml` and `attendees` are not declared: attendees are `EventRelation` rows,
+    and whether `IsInvitee` can be queried in an org without Shared Activities is unsettled. Unsettled: whether the
+    vendor updates `ActivityDate`, `ActivityDateTime` and `DurationInMinutes` when only `StartDateTime` and
+    `EndDateTime` are sent; whether `DurationInMinutes` of an all-day meeting counts 1440 a day; what time of day
+    `StartDateTime` holds for an all-day meeting; group events and event series.
+  - note: `Note`; the newer `ContentNote` is unsettled. `subject` is `Title`, which the vendor requires, `body` is
+    `Body`, `ownerId` is `OwnerId` (always a user). `ParentId` is the one link: an account is a company, and a contact,
+    lead or opportunity is itself (`Parent.Type` says which; any other parent is left out). The vendor sets `ParentId`
+    only on create, so `links` is `create_only` and a note is created with exactly one link. `IsPrivate` is in
+    `customFields`. `bodyHtml` is not declared. Deletion is recoverable.
+  - email: `EmailMessage`, which the vendor offers only in orgs with Email-to-Case or Enhanced Email. Drafts (`Status`
+    `5`) are left out. `subject` is `Subject`, `body` is `TextBody`, `bodyHtml` is `HtmlBody`, `from` is `FromAddress`,
+    `at` is `MessageDate` (`CreatedDate` when a row has none). `direction` is `Incoming`: true is `inbound`, false is
+    `outbound`. The vendor lets an update of a sent email change only `IsExternallyVisible` and custom fields, so every
+    unified field is `create_only` and not clearable, and an update sends `customFields` only (core lists it when the
+    org has a custom field that can be written). A new email is created with `Status` `3` (Sent), the one status the
+    vendor allows outside a case. There is no owner: `ownerId` is not readable. `RelatedToId` is the one link: an
+    account is a company, an opportunity is a deal (`RelatedTo.Type` says which; any other record is left out). `to` and
+    `cc` are not readable or writable: the docs call `ToAddress` and `CcAddress` "a string array" in a string field
+    without saying how addresses are separated, which is unsettled; the contacts and leads an email involves are its
+    `EmailMessageRelation` rows, also unsettled (#247). `listDeleted` works as for the other objects. Deletion
+    is recoverable.
+  - Lead conversion: the vendor documents it as the SOAP `convertLead` call. The connector sends it as a `text`
+    body with the SOAP envelope, on the same host and token. `convert` stays undeclared until a sandbox call proves it.
+- Sync: SOQL filtered on `SystemModstamp` at whole seconds (`modifiedSince: best_effort`: the vendor documents that
+  `SystemModstamp` does not capture every field change). Lists page with `nextRecordsUrl`, 2,000 rows
+  at most per page.
+- Deletes: the deleted endpoint per object, 15 days back at most (`deletedWindowDays: 15`; shorter when the recycle bin
+  is emptied: a README note says so). `mergedInto` from `MasterRecordId`, read through `queryAll` for the deleted ids.
+  The endpoint has no pages and no order, so each page reads it whole from `since` to the start of the next minute (it
+  ignores seconds), sorts by deletion time and id, and gives 200; the cursor names the last deletion given. An
+  `earliestDateAvailable` after `since` is `validation_failed` on `since`. For an object that holds several kinds of
+  record (tasks and calls, emails and drafts), a `queryAll` with the kind's condition keeps the rows of the kind; a row
+  the recycle bin no longer holds is kept.
+- Search: email by SOQL equality (`immediate`); phone by SOSL in phone fields, then filtered exactly by core's
+  normalizer (`eventual`, so contact and lead declare `eventual`); company domain by SOQL `LIKE` on `Website`, with the
+  normalized domain anywhere in it and `%` and `_` escaped, filtered by the domain normalizer; names by SOQL equality,
+  filtered by the name normalizer, because SOQL compares text without case. Built so far: companies by name and domain, contacts, leads and users by
+  email, deals by name, all `immediate`; phone is not built, and contact and lead become `eventual` with it.
+- Concurrency: `optimisticConcurrency: false` until `If-Match` on record updates is settled.
+- Custom fields: describe per object. The key is the field's API name (custom names end in `__c`). Picklist values
+  come from describe and become `FieldOption`s.
+- Money: `currency` fields with `CurrencyIsoCode` when the org has multi-currency; otherwise the org's currency from
+  `TenantSettings.defaultCurrency`. A write whose amounts name a currency sends it as `CurrencyIsoCode` when describe
+  lists that field: Salesforce converts the record's other amounts and takes the amounts of the same call in the new
+  currency (Object Reference, Field Types, Currency). The amounts of one write must name one currency. Without
+  `CurrencyIsoCode`, only `defaultCurrency` can be named.
+- Limits: `daily_quota` per tenant from the edition (15,000 for Developer Edition; production orgs vary by licenses, so
+  the host sets it); `concurrency` per tenant 25 (5 on Developer Edition), which the vendor counts only for requests
+  over 20 seconds, so it is a safe upper bound. Quota readings from the limit info response header. `crm.limits()`
+  may also read the limits resource.
+- Errors: a JSON array of `{ errorCode, message, fields }`. `REQUEST_LIMIT_EXCEEDED` (403) is `quota_exhausted`.
+  `API_DISABLED_FOR_ORG` is `plan_restricted`.
+- Settled from the docs: the access token lasts the app's session timeout and the token response gives no lifetime;
+  the id URL holds the org id then the user id; revoke takes `token`, and a refresh token revokes its access tokens.
+- Unsettled: sandbox login host and sandbox My Domain pattern; refresh token lifetime, rotation and admin policies; PKCE
+  required or optional; whether one token can reach more than one org; the currency of a single-currency org
+  (`TenantSettings.defaultCurrency` is absent until settled); validation, duplicate and permission error codes
+  (`DUPLICATES_DETECTED` expected); duplicate rule header default; `If-Match` on record PATCH; Retry-After on limit
+  errors; the limit info header format; `convertLead` over SOAP with an OAuth token; sales processes per record type;
+  `Note` versus `ContentNote`; that `StageName` holds a stage's `ApiName` and not its `MasterLabel`; the shape of an
+  empty contact role subquery (read as no contacts whether it is `null` or an empty list) and whether it pages past its
+  first rows; whether a composite reference such as `@{record.id}` works inside an sObject Collections body; how person
+  accounts appear on `Contact` queries; whether describe gives a percent field's scale as its decimals; how long a SOQL
+  query or a `fields` list may grow before a request is refused.
