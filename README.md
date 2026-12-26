@@ -102,7 +102,7 @@ that user needs access to the API. With a packaged app, an admin installs the pa
 
 ## Live test
 
-`npm run test:live -w @gimble/salesforce` runs the connector checks against a real Salesforce org. It is never part of
+`npm run test:live` runs the connector checks against a real Salesforce org. It is never part of
 `npm test` or CI. It reads these environment variables, and stops before any request when a required one is missing:
 
 | Variable                          | What it holds                                                                                                                                                                    |
