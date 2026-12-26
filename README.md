@@ -113,8 +113,10 @@ that user needs access to the API. With a packaged app, an admin installs the pa
 | `GIMBLE_LIVE_PROFILE`             | Optional: `hard` writes names with quotes and accents and empties every field that can be emptied.                                                                               |
 | `GIMBLE_LIVE_RECORD`              | Optional: `1` saves every call of the run under `test/fixtures/`, without tokens and with the account replaced, for `npm test` to replay. Read the files before you commit them. |
 
-The run prints an address. Open it in a browser and sign in to the test account. The browser then returns to
-`http://localhost:8765/callback` on your machine, so add that address to the app at the CRM first.
+The first run prints an address. Open it in a browser and sign in to the test account. The browser then returns to
+`http://localhost:8765/callback` on your machine, so add that address to the app at the CRM first. The run keeps the
+connection in `.env.connection`, which git ignores, and later runs use it without a sign-in. That file holds the
+credentials of the account. Delete it to sign in again.
 
 The run creates records and deletes them at the end. Use an account that holds nothing else.
 
