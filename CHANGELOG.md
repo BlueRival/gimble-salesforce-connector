@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.2 - 2026-12-26
+
+- Fixed: the README gives a command for the live tests that works. `npm run test:live` takes no package name anymore.
+
 ## 0.0.1 - 2026-12-24
 
 - Added: the Salesforce connector of gimble. It is not yet tested against a real Salesforce org.
