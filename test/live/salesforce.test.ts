@@ -6,6 +6,7 @@ import { salesforce } from '../../src/index.js';
 
 const clientId = process.env['GIMBLE_SALESFORCE_CLIENT_ID'] ?? '';
 const clientSecret = process.env['GIMBLE_SALESFORCE_CLIENT_SECRET'] ?? '';
+const connectionFile = fileURLToPath(new URL('../../.env.connection', import.meta.url));
 const seed = Number(process.env['GIMBLE_LIVE_SEED'] ?? String(Date.now() % 1_000_000));
 const profile = process.env['GIMBLE_LIVE_PROFILE'] === 'hard' ? 'hard' : 'plain';
 const fixtures =
@@ -21,6 +22,7 @@ test('the live suite passes against the sandbox', async () => {
     seed,
     profile,
     signIn: await browserSignIn({ port: 8765 }),
+    connectionFile,
     ...fixtures,
   });
   expect(report).toMatchObject({ ok: true, live: { passed: true, problems: [] } });
