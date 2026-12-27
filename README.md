@@ -203,7 +203,7 @@ a limit is used up reads as `quota_exhausted`.
 - Field definitions: from Salesforce's describe of each object, standard and custom fields alike. A field type
   Gimble has no type for (such as a compound address) is listed as `unsupported`. A picklist that is not restricted can
   hold a value that is not among its options: such a value is not read.
-- Settings: the org's default time zone.
+- Settings: the org's default time zone and its currency, which is the corporate one in an org with several.
 - Amounts, on accounts, opportunities and in custom fields: an amount with no currency is written in the currency
   of the record. In an org with several currencies, an amount with a currency sets the record to that currency, and
   Salesforce converts the record's other amounts to it, so all the amounts of one write must name the same currency.

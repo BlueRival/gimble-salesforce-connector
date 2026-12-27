@@ -1,5 +1,5 @@
 {
-  "source": "https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_organization.htm",
+  "source": "sandbox 2026-12-27",
   "request": {
     "method": "GET",
     "url": "https://example-co.my.salesforce.com/services/data/v67.0/query",
@@ -26,9 +26,28 @@
           }
         ]
       }
+    },
+    {
+      "status": 200,
+      "headers": {
+        "sforce-limit-info": "api-usage=19/15000"
+      },
+      "body": {
+        "name": "Example Ltd",
+        "orgId": "00D000000000001AAA",
+        "features": {
+          "defaultCurrencyIsoCode": "USD",
+          "multiCurrency": false
+        },
+        "userSettings": {
+          "currencySymbol": "$",
+          "userDefaultCurrencyIsoCode": null
+        }
+      }
     }
   ],
   "settings": {
-    "timeZone": "America/Los_Angeles"
+    "timeZone": "America/Los_Angeles",
+    "defaultCurrency": "USD"
   }
 }

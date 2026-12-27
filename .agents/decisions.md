@@ -147,7 +147,9 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
   `TenantSettings.defaultCurrency`. A write whose amounts name a currency sends it as `CurrencyIsoCode` when describe
   lists that field: Salesforce converts the record's other amounts and takes the amounts of the same call in the new
   currency (Object Reference, Field Types, Currency). The amounts of one write must name one currency. Without
-  `CurrencyIsoCode`, only `defaultCurrency` can be named.
+  `CurrencyIsoCode`, only `defaultCurrency` can be named. It is `features.defaultCurrencyIsoCode` of `GET
+connect/organization`, because no object of an org with one currency holds it (seen in an org); a user or an org that
+  may not read that address has no `defaultCurrency`.
 - Limits: `daily_quota` per tenant from the edition (15,000 for Developer Edition; production orgs vary by licenses, so
   the host sets it); `concurrency` per tenant 25 (5 on Developer Edition), which the vendor counts only for requests
   over 20 seconds, so it is a safe upper bound. Quota readings from the limit info response header. `crm.limits()`

@@ -9,17 +9,31 @@ const org = (zone: string | null) => ({
 });
 
 describe('fields', () => {
-  it('reads the time zone of the org', async () => {
-    const { http, sent } = fakeHttp([org('America/Los_Angeles')]);
+  it('reads the time zone and the currency of the org', async () => {
+    const { http, sent } = fakeHttp([org('America/Los_Angeles'), { features: { defaultCurrencyIsoCode: 'USD' } }]);
     const got = await fields.settings(callContext(http));
     expect(sent[0]?.url).toBe(`${instanceUrl}/services/data/v67.0/query`);
     expect(sent[0]?.query).toEqual({ q: 'SELECT TimeZoneSidKey FROM Organization' });
-    expect(got).toEqual({ ok: true, value: { timeZone: 'America/Los_Angeles' } });
+    expect(sent[1]?.url).toBe(`${instanceUrl}/services/data/v67.0/connect/organization`);
+    expect(got).toEqual({ ok: true, value: { timeZone: 'America/Los_Angeles', defaultCurrency: 'USD' } });
   });
 
-  it('gives no settings when the org has no time zone', async () => {
-    const { http } = fakeHttp([org(null)]);
+  it('gives no settings when the org has no time zone and names no currency', async () => {
+    const { http } = fakeHttp([org(null), { features: {} }]);
     expect(await fields.settings(callContext(http))).toEqual({ ok: true, value: {} });
+  });
+
+  it.each([
+    ['leaves out the currency when the user may not read it', 'permission_denied', { ok: true, value: {} }],
+    ['fails when the CRM is down, so that the settings are read again', 'unavailable', { ok: false }],
+  ] as const)('%s', async (_, code, expected) => {
+    const { http } = fakeHttp([org(null)]);
+    let calls = 0;
+    const json: typeof http.json = async (...call) => {
+      calls += 1;
+      return calls === 1 ? http.json(...call) : { ok: false, error: { code, message: 'No.', retryable: false } };
+    };
+    expect(await fields.settings(callContext({ ...http, json }))).toMatchObject(expected);
   });
 
   it('gives users and pipelines no custom fields, without a call', async () => {

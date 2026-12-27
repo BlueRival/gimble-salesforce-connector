@@ -95,7 +95,8 @@
       "Budget__c": {
         "type": "money",
         "value": {
-          "amount": "2000.5"
+          "amount": "2000.5",
+          "currency": "USD"
         }
       },
       "Active__c": {
