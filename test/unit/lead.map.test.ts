@@ -204,11 +204,13 @@ describe('leadSent', () => {
     expect(home).toMatchObject({ ok: false, error: { issues: [{ path: 'phones' }] } });
   });
 
-  it('sends the one address into the fields with no prefix, and refuses a mailing address', () => {
+  it('sends the one address into the fields with no prefix, whatever its kind, and refuses a second one', () => {
     const got = sent({ addresses: [{ kind: 'other', line1: '2 Side Road', city: 'Shelbyville' }] });
     expect(got).toMatchObject({ ok: true, value: { Street: '2 Side Road', City: 'Shelbyville', State: null } });
-    const mailing = sent({ addresses: [{ kind: 'mailing', city: 'A' }] });
-    expect(mailing).toMatchObject({ ok: false, error: { issues: [{ path: 'addresses' }] } });
+    const mailing = { kind: 'mailing', city: 'A' };
+    expect(sent({ addresses: [mailing] })).toMatchObject({ ok: true, value: { City: 'A' } });
+    const two = sent({ addresses: [mailing, { kind: 'other', city: 'B' }] });
+    expect(two).toMatchObject({ ok: false, error: { issues: [{ path: 'addresses' }] } });
   });
 
   it('empties the fields behind each unified field to clear', () => {

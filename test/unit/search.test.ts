@@ -10,6 +10,7 @@ const next = '/services/data/v67.0/query/01g000000000001AAA-2000';
 const rows = (...records: object[]) => ({ totalSize: records.length, done: false, nextRecordsUrl: next, records });
 const email = { field: 'email', value: " O'Neil@Example.com " };
 const quoted = "Email = 'o\\'neil@example.com'";
+const people = "UserType NOT IN ('AutomatedProcess', 'CloudIntegrationUser', 'CsnOnly')";
 const person = { IsActive: true, IsConverted: false, LastName: 'O', Name: 'O', Company: 'Example Co' };
 const at = (id: string, Email: string) => ({ ...person, Id: id, Email });
 const deal = (id: string, Name: string) => ({ Id: id, Name, StageName: 'New', IsClosed: false, IsWon: false });
@@ -27,7 +28,7 @@ describe('searches of people by email', () => {
   it.each([
     { name: 'contact', search: contacts.search, prefix: '003', from: 'Contact WHERE ' },
     { name: 'lead', search: leads.search, prefix: '00Q', from: 'Lead WHERE ' },
-    { name: 'user', search: users.search, prefix: '005', from: 'User WHERE IsActive = true AND ' },
+    { name: 'user', search: users.search, prefix: '005', from: `User WHERE ${people} AND IsActive = true AND ` },
   ] as const)('finds a $name with exactly this address, in any case', async ({ name, search, prefix, from }) => {
     const [first, second] = [`${prefix}000000000001AAA`, `${prefix}000000000002AAA`];
     const found = rows(at(first, "O'NEIL@example.com"), at(second, 'neil@example.com'));

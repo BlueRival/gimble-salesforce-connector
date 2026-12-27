@@ -8,7 +8,7 @@
     "method": "GET",
     "url": "https://example-co.my.salesforce.com/services/data/v67.0/query",
     "query": {
-      "q": "SELECT Id, Name, FirstName, LastName, Email, IsActive, TimeZoneSidKey, CreatedDate, SystemModstamp FROM User WHERE IsActive = true ORDER BY Id"
+      "q": "SELECT Id, Name, FirstName, LastName, Email, IsActive, TimeZoneSidKey, CreatedDate, SystemModstamp FROM User WHERE UserType NOT IN ('AutomatedProcess', 'CloudIntegrationUser', 'CsnOnly') AND IsActive = true ORDER BY Id"
     }
   },
   "responses": [

@@ -30,7 +30,10 @@ const definitions = [
     define(`Shipping${part}`, 'text', { unifiedField: 'addresses' }),
   ]),
   define('Rating', 'enum', { options: [{ key: 'Hot', label: 'Hot', active: true }] }),
-  define('Tier__c', 'multi_enum', { custom: true }),
+  define('Tier__c', 'multi_enum', {
+    custom: true,
+    options: ['Gold', 'Silver'].map((key) => ({ key, label: key, active: true })),
+  }),
   define('Budget__c', 'money', { custom: true }),
 ];
 const usd = TenantSettings.parse({ defaultCurrency: 'USD' });

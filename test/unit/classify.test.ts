@@ -44,6 +44,15 @@ describe('classify', () => {
     ]);
   });
 
+  it('reads a record that a duplicate rule or a unique field refuses as a duplicate', () => {
+    expect([code(400, 'DUPLICATES_DETECTED'), code(400, 'DUPLICATE_VALUE')]).toEqual(['duplicate', 'duplicate']);
+  });
+
+  it('reads a 400 with no error in it, and an error with no message', () => {
+    expect(json(400, {})).toMatchObject({ kind: 'error', error: { code: 'validation_failed' }, diagnostic: {} });
+    expect(json(400, failure('SOMETHING', ''))).toMatchObject({ diagnostic: { message: 'SOMETHING' } });
+  });
+
   it('reads a refused grant at the token endpoint as a new sign-in needed', () => {
     const got = json(400, { error: 'invalid_grant', error_description: 'expired access/refresh token' });
     expect(got).toMatchObject({

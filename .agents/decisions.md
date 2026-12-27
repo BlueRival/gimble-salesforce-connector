@@ -14,12 +14,15 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   (unsettled, below).
 - allowedHosts: `login.salesforce.com`, the sandbox login host once settled, `*.my.salesforce.com`.
 - Objects:
-  - user: `User`, read only.
+  - user: `User`, read only. Lists and searches leave out the user types `AutomatedProcess`, `CloudIntegrationUser` and
+    `CsnOnly`. Seen in an org: a `CsnOnly` user can own nothing (`OP_WITH_INVALID_USER_TYPE_EXCEPTION`), and the other two
+    can own accounts, deals, leads and tasks but no meetings (`INSUFFICIENT_ACCESS_ON_CROSS_REFERENCE_ENTITY`).
   - company: `Account`. Person accounts (an account that is also a person) are returned as companies, with the
     person fields in `customFields`; they are not returned as contacts in version 1. Every field describe gives
     that has no unified home is in `customFields`, standard fields included. `Phone` is the one work number and
-    `Fax` the one fax number; `Billing...` and `Shipping...` fields are the one billing and one shipping address; a
-    write with any other kind, or two of one kind, is `validation_failed`. An account has no status, so `status` is
+    `Fax` the one fax number; `Billing...` and `Shipping...` fields are the one billing and one shipping address. An
+    address of any other kind goes to the first free place, on contacts and leads too. A write with a phone of another
+    kind, two of one kind, or more addresses than places is `validation_failed`. An account has no status, so `status` is
     not readable. `domain` is read from `Website`. Records are read with a SOQL query, a get by `WHERE Id = '<id>'`,
     so a get reads the same columns as a list, relationship fields included. A create or update is read back the same
     way, since the vendor answers with the id only.
@@ -27,7 +30,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `LastName` is required on create. One email (`Email`, kind `other`); `Phone` is `work` and primary,
     `MobilePhone` `mobile`, `HomePhone` `home`, `OtherPhone` `other`, `Fax` `fax`; `Mailing...` and `Other...` fields
     are the one mailing and one other address. A written list sets every field of its kind and empties the kinds it
-    leaves out; two of one kind, or another kind, is `validation_failed`. `birthday` from `Birthdate`. Fields with no
+    leaves out; what does not fit is `validation_failed`, as for companies. `birthday` from `Birthdate`. Fields with no
     unified home are in `customFields`, standard ones included; status is not readable; reads and read-backs are
     SOQL queries, as for companies.
   - lead: `Lead`. The query also reads `Owner.Type`: when it is not `User`, `ownerId` is absent and the owner id is
@@ -56,7 +59,7 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     `ALL_OR_NONE_OPERATION_ROLLED_BACK`, and classifies it by its status and code as any other answer. A write with no
     `contactIds` sends the opportunity alone, as before. `outcome` from the opportunity's `IsClosed` and `IsWon`, which
     follow its stage. `stageId` is `StageName`, `name` `Name`, `closeDate` `CloseDate` (both required on create and not
-    clearable), `amount` `Amount`, `probability` `Probability`, `companyId` `AccountId`, `ownerId` `OwnerId`, `source`
+    clearable), `amount` `Amount`, `probability` `Probability` (not clearable: an emptied one becomes that of the stage), `companyId` `AccountId`, `ownerId` `OwnerId`, `source`
     `LeadSource`. `pipelineId` is always the one pipeline and is not sent. A create with no stage reads the stages and
     starts the deal in the first open one; with none open it is `validation_failed`. `amount` is read only when the
     opportunity has line items (the vendor ignores writes to it then): an update that changes or clears it first reads
@@ -80,7 +83,7 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     (`ApiName`, `IsClosed`, `IsDefault`, in `SortOrder`) and sends the given `taskStatus` when it agrees with `done`,
     or else the default status that agrees, or the first one when the default does not; a `taskStatus` that
     disagrees with `done` is `validation_failed`, and an account with no fitting status is too.
-    Unsettled: whether `!=` matches null; whether `Status` holds the `ApiName` of a `TaskStatus` row; Shared
+    Unsettled: Shared
     Activities (`TaskWhoIds`, more than one person per task); recurring tasks, whose `ActivityDate` cannot be set;
     links to `What` objects other than accounts and opportunities.
   - call: `Task` rows matching `TaskSubtype = 'Call'`, limited as for tasks. `subject` is `Subject`, `body`
@@ -90,8 +93,7 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     text of 255 characters). Links as for tasks. `phone` and `bodyHtml` are not declared. A create sends
     `TaskSubtype: 'Call'`, which cannot be updated, and a closed `Status`, the default closed `TaskStatus` row or the
     first closed one, because a logged call has happened; an account with no closed status is `rejected`. `Status`,
-    `Priority`, `IsClosed` and `CompletedDateTime` are custom fields of a call. Unsettled: whether the call fields
-    exist in an org without Salesforce CRM Call Center, where the reference says they are available; whether a call
+    `Priority`, `IsClosed` and `CompletedDateTime` are custom fields of a call. Unsettled: whether a call
     logged in the vendor's interface sets `ActivityDate`.
   - meeting: `Event`. `subject` is `Subject`, `body` `Description`, `location` `Location`, `ownerId` `OwnerId` (as
     for tasks), links as for tasks. A meeting that is not all day reads `startAt` from `StartDateTime` (else
@@ -102,10 +104,8 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     timing: `IsAllDayEvent`, then `StartDateTime` and `EndDateTime`, or for an all-day meeting `ActivityDate` and
     `DurationInMinutes` of 1440 a day. An all-day start that is not midnight UTC, or an end that is not whole days
     after it, is `validation_failed`. `bodyHtml` and `attendees` are not declared: attendees are `EventRelation` rows,
-    and whether `IsInvitee` can be queried in an org without Shared Activities is unsettled. Unsettled: whether the
-    vendor updates `ActivityDate`, `ActivityDateTime` and `DurationInMinutes` when only `StartDateTime` and
-    `EndDateTime` are sent; whether `DurationInMinutes` of an all-day meeting counts 1440 a day; what time of day
-    `StartDateTime` holds for an all-day meeting; group events and event series.
+    and whether `IsInvitee` can be queried in an org without Shared Activities is unsettled. Unsettled: group events and
+    event series.
   - note: `Note`; the newer `ContentNote` is unsettled. `subject` is `Title`, which the vendor requires, `body` is
     `Body`, `ownerId` is `OwnerId` (always a user). `ParentId` is the one link: an account is a company, and a contact,
     lead or opportunity is itself (`Parent.Type` says which; any other parent is left out). The vendor sets `ParentId`
@@ -156,13 +156,23 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
   `API_DISABLED_FOR_ORG` is `plan_restricted`.
 - Settled from the docs: the access token lasts the app's session timeout and the token response gives no lifetime;
   the id URL holds the org id then the user id; revoke takes `token`, and a refresh token revokes its access tokens.
+- Seen in a Developer Edition org on 2026-12-27 (`v67.0`):
+  - `StageName` and a task's `Status` hold the `ApiName`. An opportunity with no contact roles gives `null` for the
+    subquery.
+  - A percent field is described with its scale, and `Probability` has a scale of 0: 33.333 is kept as 33.
+  - A task made with no subtype gets `TaskSubtype` `Task`, and `!= 'Call'` finds it. The call fields are there without
+    Salesforce CRM Call Center.
+  - `ActivityDate`, `ActivityDateTime`, `EndDate` and `DurationInMinutes` follow `StartDateTime` and `EndDateTime`. An
+    all-day meeting starts at midnight UTC, and its `EndDate` is its last day.
+  - An equal contact is refused with 400 `DUPLICATES_DETECTED` by the duplicate rules every new org has active. It is reported as
+    `duplicate`, and so is `DUPLICATE_VALUE`, the code of a unique field.
+  - The list of deleted records takes an end time inside the coming minute.
+  - An address of a request may have about 20,000 characters: 20,761 passed, 23,061 gave 431 and 24,211 gave 414. The same
+    query sent in the body of `POST composite` or `composite/batch` passed at 39,645.
 - Unsettled: sandbox login host and sandbox My Domain pattern; refresh token lifetime, rotation and admin policies; PKCE
-  required or optional; whether one token can reach more than one org; the currency of a single-currency org
-  (`TenantSettings.defaultCurrency` is absent until settled); validation, duplicate and permission error codes
-  (`DUPLICATES_DETECTED` expected); duplicate rule header default; `If-Match` on record PATCH; Retry-After on limit
+  required or optional; whether one token can reach more than one org; `If-Match` on record PATCH; Retry-After on limit
   errors; the limit info header format; `convertLead` over SOAP with an OAuth token; sales processes per record type;
-  `Note` versus `ContentNote`; that `StageName` holds a stage's `ApiName` and not its `MasterLabel`; the shape of an
-  empty contact role subquery (read as no contacts whether it is `null` or an empty list) and whether it pages past its
-  first rows; whether a composite reference such as `@{record.id}` works inside an sObject Collections body; how person
-  accounts appear on `Contact` queries; whether describe gives a percent field's scale as its decimals; how long a SOQL
-  query or a `fields` list may grow before a request is refused.
+  `ContentNote`; whether the contact role subquery pages past its first rows; how person accounts appear on `Contact`
+  queries.
+- Picklists: a field that is not restricted, and some standard ones (`ValidatedFromAddress` of an email), hold values that
+  are not among their options. A read leaves such a value out, because the unified model gives only keys of options.

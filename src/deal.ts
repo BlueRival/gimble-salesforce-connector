@@ -118,7 +118,8 @@ export const dealFeatures: FeatureOf<'deal'> = {
   fields: {
     name: required,
     amount: readWrite,
-    probability: readWrite,
+    // An emptied probability becomes that of the stage.
+    probability: kept,
     closeDate: required,
     lostReason: unreadable,
     companyId: readWrite,
