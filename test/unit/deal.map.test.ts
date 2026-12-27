@@ -140,7 +140,7 @@ describe('dealSent', () => {
     expect(got).toEqual({ ok: true, value: { LeadSource: null } });
   });
 
-  it('sends every writable field to the field behind it, and leaves the pipeline out in an org without record types', () => {
+  it('sends every writable field to the field behind it, without the pipeline when the org has no record types', () => {
     const got = sent({
       name: 'Example renewal',
       amount: { amount: '99.5', currency: 'USD' },
