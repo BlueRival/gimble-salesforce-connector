@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.15 - 2026-12-27
+
+- Added: conversion of leads.
+
 ## 0.0.14 - 2026-12-27
 
 - Added: an update or a delete with `expectedVersion` returns `conflict` when the record changed since it was read.

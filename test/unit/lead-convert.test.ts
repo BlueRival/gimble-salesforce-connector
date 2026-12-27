@@ -1,0 +1,172 @@
+import { LeadConvert, RemoteId } from '@gimble/server';
+import { type Classifier, fail, type HttpClient, type HttpRequest, parseJson } from '@gimble/server/connector';
+import { describe, expect, it } from 'vitest';
+import { convertLead } from '../../src/lead-convert.js';
+import { callContext, instanceUrl } from './http.js';
+
+const id = RemoteId.parse('00Q000000000001AAA');
+const company = '001000000000001AAA';
+const contact = '003000000000001AAA';
+const deal = '006000000000001AAA';
+const found = (...records: object[]) => JSON.stringify({ totalSize: records.length, done: true, records });
+const openLead = found({ IsConverted: false });
+const statuses = found({ ApiName: 'Closed - Converted' });
+const stages = found({ Id: '1', ApiName: 'Proposal', IsClosed: false, IsWon: false, SortOrder: 1 });
+const result = (inner: string) => `<e:Envelope><e:Body><result>${inner}</result></e:Body></e:Envelope>`;
+const made = (dealId = '<opportunityId xsi:nil="true"/>') =>
+  result(`<accountId>${company}</accountId><contactId>${contact}</contactId>${dealId}<success>true</success>`);
+const withDeal = made(`<opportunityId>${deal}</opportunityId>`);
+const refusedFor = (code: string) =>
+  result(
+    `<errors><message>It isn&apos;t so.</message><statusCode>${code}</statusCode></errors><success>false</success>`,
+  );
+const exception = (code: string) => `<sf:exceptionCode>${code}</sf:exceptionCode>`;
+const fault = (code: string) => `<e:Fault><faultcode>sf:${code}</faultcode>${exception(code)}</e:Fault>`;
+
+/** Answers each request with the next text, by status 200, or 500 for a fault, and has the classifier read it. */
+function answering(...texts: readonly string[]) {
+  const sent: HttpRequest[] = [];
+  const answer = (request: HttpRequest, classify: Classifier) => {
+    const bodyText = texts[sent.length] ?? '';
+    sent.push(request);
+    const response = { status: bodyText.includes('Fault') ? 500 : 200, headers: {}, bodyText };
+    const meaning = classify(response);
+    if (meaning.kind === 'ok') return { ok: true, value: response } as const;
+    return meaning.kind === 'error'
+      ? ({ ok: false, error: meaning.error } as const)
+      : fail(meaning.reason, 'The CRM is busy.');
+  };
+  const http: HttpClient = {
+    json: async (request, schema, classify) => {
+      const got = answer(request, classify);
+      if (!got.ok) return got;
+      const parsed = parseJson(got.value.bodyText, schema);
+      return parsed.ok
+        ? { ok: true, value: { value: parsed.value, response: got.value } }
+        : fail('response_invalid', 'x');
+    },
+    text: async (request, classify) => answer(request, classify),
+  };
+  return { ctx: callContext(http), sent };
+}
+
+const convert = (input: object) =>
+  LeadConvert.parse({ contact: { mode: 'create' }, company: { mode: 'create' }, ...input });
+
+/** The envelope a request holds, written with the credentials of the call. */
+function envelopeOf(request: HttpRequest | undefined, ctx: ReturnType<typeof callContext>): string {
+  return request?.body?.kind === 'signed' ? request.body.value(ctx.credentials) : '';
+}
+
+describe('converting a lead', () => {
+  it('makes a company and a contact, without a deal, and gives their ids', async () => {
+    const { ctx, sent } = answering(openLead, statuses, made());
+    expect(await convertLead(ctx, id, convert({}))).toEqual({
+      ok: true,
+      value: { contactId: contact, companyId: company },
+    });
+    expect(sent[2]).toMatchObject({
+      method: 'POST',
+      url: `${instanceUrl}/services/Soap/u/67.0`,
+      operation: 'lead.convert',
+      retrySafe: false,
+      auth: 'grant',
+    });
+    const envelope = envelopeOf(sent[2], ctx);
+    expect(envelope).toContain('<SessionHeader><sessionId>access-1</sessionId></SessionHeader>');
+    expect(envelope).toContain(
+      '<leadConverts><convertedStatus>Closed - Converted</convertedStatus>' +
+        `<doNotCreateOpportunity>true</doNotCreateOpportunity><leadId>${id}</leadId></leadConverts>`,
+    );
+  });
+
+  it('converts into existing records with a deal, then writes the stage and the close date', async () => {
+    const { ctx, sent } = answering(openLead, stages, statuses, withDeal, '');
+    const input = convert({
+      contact: { mode: 'existing', id: contact },
+      company: { mode: 'existing', id: company },
+      deal: { name: 'A & B <"new">', pipelineId: 'default', stageId: 'Proposal', closeDate: '2026-06-30' },
+      ownerId: '005000000000001AAA',
+    });
+    expect(await convertLead(ctx, id, input)).toMatchObject({ ok: true, value: { dealId: deal } });
+    expect(envelopeOf(sent[3], ctx)).toContain(
+      `<accountId>${company}</accountId><contactId>${contact}</contactId>` +
+        '<convertedStatus>Closed - Converted</convertedStatus><doNotCreateOpportunity>false</doNotCreateOpportunity>' +
+        `<leadId>${id}</leadId><opportunityName>A &amp; B &lt;&quot;new&quot;&gt;</opportunityName>` +
+        '<ownerId>005000000000001AAA</ownerId>',
+    );
+    expect(sent[4]).toMatchObject({
+      method: 'PATCH',
+      url: `${instanceUrl}/services/data/v67.0/sobjects/Opportunity/${deal}`,
+      body: { value: { StageName: 'Proposal', CloseDate: '2026-06-30' } },
+    });
+  });
+
+  it('names the records it made when the deal cannot be finished, or when no contact is named', async () => {
+    const input = convert({ deal: { name: 'x', closeDate: '2026-06-30' } });
+    const failing = answering(openLead, statuses, withDeal, 'Fault');
+    const unnamed = answering(openLead, statuses, withDeal.replace(contact, ''));
+    const newCompany = { objectType: 'company', id: company };
+    const newDeal = { objectType: 'deal', id: deal };
+    expect(await convertLead(failing.ctx, id, input)).toMatchObject({
+      ok: false,
+      error: { code: 'unavailable', partial: [{ objectType: 'contact', id: contact }, newCompany, newDeal] },
+    });
+    expect(await convertLead(unnamed.ctx, id, input)).toMatchObject({
+      ok: false,
+      error: { code: 'response_invalid', partial: [newCompany, newDeal] },
+    });
+  });
+
+  it('refuses what this CRM cannot convert into, before anything is sent', async () => {
+    const { ctx, sent } = answering();
+    const got = [
+      await convertLead(ctx, id, convert({ company: { mode: 'none' } })),
+      await convertLead(ctx, id, convert({ contact: { mode: 'existing', id: contact } })),
+      await convertLead(ctx, id, convert({ deal: { name: 'x', pipelineId: 'other' } })),
+      await convertLead(ctx, RemoteId.parse('x'), convert({})),
+    ];
+    expect(got.map((one) => one.ok || one.error.code)).toEqual([
+      'unsupported',
+      'validation_failed',
+      'validation_failed',
+      'not_found',
+    ]);
+    expect(sent).toEqual([]);
+  });
+
+  it('stops before the conversion when the lead, the stage or a converted status is not there', async () => {
+    const staged = convert({ deal: { name: 'x', stageId: 'Gone' } });
+    const cases = [
+      [[found()], convert({}), 'not_found'],
+      [[found({ IsConverted: true })], convert({}), 'conflict'],
+      [[openLead, stages], staged, 'validation_failed'],
+      [[openLead, found()], convert({}), 'rejected'],
+      [['Fault'], convert({}), 'unavailable'],
+      [[openLead, 'Fault'], convert({}), 'unavailable'],
+      [[openLead, 'Fault'], staged, 'unavailable'],
+    ] as const;
+    for (const [answers, input, code] of cases) {
+      const { ctx, sent } = answering(...answers);
+      expect(await convertLead(ctx, id, input)).toMatchObject({ ok: false, error: { code } });
+      expect(sent.every(({ method }) => method === 'GET')).toBe(true);
+    }
+  });
+
+  it('says why the conversion or the call was refused', async () => {
+    const cases = [
+      [refusedFor('CANNOT_UPDATE_CONVERTED_LEAD'), 'conflict'],
+      [refusedFor('DUPLICATES_DETECTED'), 'duplicate'],
+      [refusedFor('INVALID_ID_FIELD'), 'validation_failed'],
+      [fault('INVALID_SESSION_ID'), 'auth_required'],
+      [fault('REQUEST_LIMIT_EXCEEDED'), 'quota_exhausted'],
+      [fault('SERVER_UNAVAILABLE'), 'unavailable'],
+      ['Fault: not XML', 'unavailable'],
+      ['something else', 'response_invalid'],
+    ] as const;
+    for (const [answer, code] of cases) {
+      const { ctx } = answering(openLead, statuses, answer);
+      expect(await convertLead(ctx, id, convert({}))).toMatchObject({ ok: false, error: { code } });
+    }
+  });
+});
