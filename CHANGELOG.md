@@ -1,5 +1,10 @@
 # Change log
 
+## 0.0.9 - 2026-12-27
+
+- Added: attendees of meetings.
+- Fixed: a meeting with invited users is no longer listed several times.
+
 ## 0.0.8 - 2026-12-27
 
 - Added: recipients of emails, and links from emails to contacts and leads.
