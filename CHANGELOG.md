@@ -1,5 +1,10 @@
 # Change log
 
+## 0.0.11 - 2026-12-27
+
+- Fixed: a custom rich text field is read and written as plain text, not as HTML.
+- Fixed: clearing a custom checkbox unchecks it, where it was refused before.
+
 ## 0.0.10 - 2026-12-27
 
 - Added: search of contacts and leads by phone.
