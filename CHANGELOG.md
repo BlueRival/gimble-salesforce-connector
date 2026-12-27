@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.7 - 2026-12-27
+
+- Fixed: amounts carry the currency of the org, and may be written with it.
+
 ## 0.0.6 - 2026-12-27
 
 - Fixed: records can be read in an org with any number of fields.
