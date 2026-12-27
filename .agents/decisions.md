@@ -117,11 +117,13 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     `outbound`. The vendor lets an update of a sent email change only `IsExternallyVisible` and custom fields, so every
     unified field is `create_only` and not clearable, and an update sends `customFields` only (core lists it when the
     org has a custom field that can be written). A new email is created with `Status` `3` (Sent), the one status the
-    vendor allows outside a case. There is no owner: `ownerId` is not readable. `RelatedToId` is the one link: an
+    vendor allows outside a case. There is no owner: `ownerId` is not readable. `RelatedToId` is at most one link: an
     account is a company, an opportunity is a deal (`RelatedTo.Type` says which; any other record is left out). `to` and
-    `cc` are not readable or writable: the docs call `ToAddress` and `CcAddress` "a string array" in a string field
-    without saying how addresses are separated, which is unsettled; the contacts and leads an email involves are its
-    `EmailMessageRelation` rows, also unsettled (#247). `listDeleted` works as for the other objects. Deletion
+    `cc` are `ToAddress` and `CcAddress`, which the vendor keeps separated by `; ` whatever separator it is sent. The
+    contacts and leads an email involves are its `EmailMessageRelation` rows, of any `RelationType`, each person once,
+    read by a subquery. A new email with such links is one composite call with `allOrNone`: the email, then a relation of
+    the type `OtherAddress` for each person, at most 200. The vendor does not turn an address into a relation by itself,
+    and refuses a contact without an address in `ToIds`, so `ToIds` is not used. Seen in an org on 2026-12-27. `listDeleted` works as for the other objects. Deletion
     is recoverable.
   - Lead conversion: the vendor documents it as the SOAP `convertLead` call. The connector sends it as a `text`
     body with the SOAP envelope, on the same host and token. `convert` stays undeclared until a sandbox call proves it.

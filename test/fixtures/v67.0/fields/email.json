@@ -390,7 +390,8 @@
       "type": "text",
       "custom": false,
       "required": false,
-      "readOnly": false
+      "readOnly": false,
+      "unifiedField": "to"
     },
     {
       "objectType": "email",
@@ -399,7 +400,8 @@
       "type": "text",
       "custom": false,
       "required": false,
-      "readOnly": false
+      "readOnly": false,
+      "unifiedField": "cc"
     },
     {
       "objectType": "email",

@@ -5,10 +5,13 @@
 // id an earlier one made as @{referenceId.id}; it answers compositeResponse, one result per subrequest, in order)
 // https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/resources_composite_allornone.htm (with
 // allOrNone the whole call is rolled back when one subrequest fails)
+// https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/
+// resources_composite_sobjects_collections_create.htm (POST composite/sobjects with allOrNone and up to 200 records,
+// each with attributes.type)
 import type { JsonObject } from '@gimble/server';
 import type { CallContext, HttpRequest } from '@gimble/server/connector';
 import { z } from 'zod';
-import { rest } from './api.js';
+import { rest, restPath } from './api.js';
 import { Created } from './vendor/sobject.js';
 
 /** One write of a composite call. The url is a REST path from the root of the host. */
@@ -24,6 +27,17 @@ export const recordReference = 'record';
 
 /** The id of the record the first subrequest creates, for a later subrequest to name. */
 export const createdId = `@{${recordReference}.id}`;
+
+/** The most records one sObject Collections call takes. */
+export const collectionLimit = 200;
+
+/** The write that creates several records of one object: all or none. */
+export const creating = (sobject: string, referenceId: string, rows: readonly JsonObject[]): Subrequest => ({
+  method: 'POST',
+  url: restPath('composite/sobjects'),
+  referenceId,
+  body: { allOrNone: true, records: rows.map((row) => ({ attributes: { type: sobject }, ...row })) },
+});
 
 /** One call that sends the subrequests in order, and rolls them all back when one fails. */
 export const compositeRequest = (ctx: CallContext, operation: string, subrequests: readonly Subrequest[]) =>

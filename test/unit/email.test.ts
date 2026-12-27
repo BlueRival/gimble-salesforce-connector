@@ -36,7 +36,8 @@ const record = {
   RelatedTo: { Type: 'Account' },
 };
 const one = (row: object) => ({ totalSize: 1, done: true, records: [row] });
-const select = 'SELECT Id, Subject, CreatedDate, RelatedToId, RelatedTo.Type FROM EmailMessage';
+const relations = '(SELECT RelationId, RelationObjectType FROM EmailMessageRelations)';
+const select = `SELECT Id, Subject, CreatedDate, RelatedToId, RelatedTo.Type, ${relations} FROM EmailMessage`;
 
 describe('emails', () => {
   it('reads one email that is not a draft, with the kind of record it is about', async () => {
@@ -62,6 +63,50 @@ describe('emails', () => {
       value: { Subject: 'Your quote', MessageDate: '2026-01-02T03:00:00.000Z', RelatedToId: account, Status: '3' },
     });
     expect(got).toMatchObject({ ok: true, value: { id } });
+  });
+
+  it('logs an email with its contacts and leads in one call, which makes all of it or nothing', async () => {
+    const answer = {
+      compositeResponse: [
+        { body: { id }, httpStatusCode: 201 },
+        { body: [], httpStatusCode: 200 },
+      ],
+    };
+    const { http, sent } = fakeHttp([answer, one(record)]);
+    const links = [
+      { objectType: 'contact', id: '003000000000001AAA' },
+      { objectType: 'company', id: account },
+      { objectType: 'lead', id: '00Q000000000001AAA' },
+    ];
+    const input = LoggedEmailCreate.parse({ at: '2026-01-02T03:00:00.000Z', to: [], cc: [], links });
+    expect(await emails.create?.(callContext(http, cache), input)).toMatchObject({ ok: true, value: { id } });
+    const relation = (RelationId: string) => ({
+      attributes: { type: 'EmailMessageRelation' },
+      EmailMessageId: '@{record.id}',
+      RelationId,
+      RelationType: 'OtherAddress',
+    });
+    expect(sent[0]).toMatchObject({
+      url: expect.stringMatching(/\/composite$/u),
+      body: {
+        value: {
+          allOrNone: true,
+          compositeRequest: [
+            { referenceId: 'record', body: { RelatedToId: account, Status: '3' } },
+            { method: 'POST', body: { records: [relation('003000000000001AAA'), relation('00Q000000000001AAA')] } },
+          ],
+        },
+      },
+    });
+  });
+
+  it('refuses more contacts and leads than one call takes', async () => {
+    const { http, sent } = fakeHttp([]);
+    const links = Array.from({ length: 201 }, () => ({ objectType: 'contact', id: '003000000000001AAA' }));
+    const input = LoggedEmailCreate.parse({ at: '2026-01-02T03:00:00.000Z', to: [], cc: [], links });
+    const got = await emails.create?.(callContext(http, cache), input);
+    expect(got).toMatchObject({ ok: false, error: { issues: [{ path: 'links' }] } });
+    expect(sent).toEqual([]);
   });
 
   it('lists the emails that are not drafts from a moment on', async () => {

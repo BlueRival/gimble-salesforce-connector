@@ -188,11 +188,11 @@ a limit is used up reads as `quota_exhausted`.
   created and cannot change. A note on any other kind of record has no link. Whether the note is private is in
   `customFields`. A deleted note goes to the Recycle Bin.
 - Emails: list, get, log, update and delete, from `EmailMessage` records, which an org has with Email-to-Case or
-  Enhanced Email. Drafts are left out. The subject, text and HTML bodies, sender address, time and direction are read
+  Enhanced Email. Drafts are left out. The subject, text and HTML bodies, sender and recipient addresses, time and direction are read
   and set when the email is logged; Salesforce lets an update of a sent email change only whether it is externally
   visible and the custom fields, so an update writes `customFields` only. A logged email is stored as sent; nothing is
-  sent. An email is about one company or deal. Its recipients, and the contacts and leads it involves, are not read or
-  written yet, and it has no owner. Every other field is in `customFields`. A deleted email goes to the Recycle Bin.
+  sent. An email is about at most one company or deal, and involves up to 200 contacts and leads, which are saved with
+  it in one call that saves everything or nothing. It has no owner. Every other field is in `customFields`. A deleted email goes to the Recycle Bin.
 - Deleted records: every object above lists the records deleted in the last 15 days, oldest deletion first, with the
   record a deleted company, contact or lead was merged into. When the Recycle Bin has been emptied the list goes back
   less far, and a request from before that time is refused, naming the time from which records can be listed.
