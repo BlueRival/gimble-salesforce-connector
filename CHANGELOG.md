@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.10 - 2026-12-27
+
+- Added: search of contacts and leads by phone.
+
 ## 0.0.9 - 2026-12-27
 
 - Added: attendees of meetings.

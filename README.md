@@ -148,7 +148,8 @@ a limit is used up reads as `quota_exhausted`.
   one mailing address and one other address on a contact, so a write with more, or with a phone of another kind, is
   refused. An address of another kind goes to the first of the two places that is free.
   The email address is read with the kind `other`. A deleted contact goes to the Recycle Bin. Search finds
-  contacts by exact email address, in any case, but not by phone yet.
+  contacts by exact email address, in any case, and by phone: the contacts one of whose numbers has exactly the same
+  digits, however it is written. A country code counts as digits.
 - Leads: list, get, create, update and delete. First and last name, title, company name, website, lead source, lead
   status, owner, email, phones and the address are read and written; the full name and whether the lead was converted
   (with the company, contact and deal it became) are read only. A last name and a company name are required to create
@@ -156,7 +157,7 @@ a limit is used up reads as `quota_exhausted`.
   email address, one work, one mobile and one fax number, and one address on a lead, so a write with more, or with a
   phone of another kind, is refused. The address may be of any kind. The email address and the address are read with the kind `other`. The date of a
   conversion is in `customFields`. A deleted lead goes to the Recycle Bin. Search finds leads
-  by exact email address. Conversion is not available yet.
+  by exact email address and by phone, as for contacts. Conversion is not available yet.
 - Deals: list, get, create, update and delete, from opportunities. Name, amount, probability, close date, company (the
   opportunity's account), owner, lead source and stage are read and written; whether the deal is open, won or lost
   follows its stage and is read only. Its contacts are its contact roles, the primary contact first; writing the list

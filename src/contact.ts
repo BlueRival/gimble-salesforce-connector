@@ -7,7 +7,7 @@ import type { FeatureOf, ObjectHandler } from '@gimble/server/connector';
 import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
 import { contactOf, contactSent } from './map/contact.js';
 import { recordHandlers } from './records.js';
-import { personMatch, searchBy } from './search.js';
+import { emailOfPerson, phoneOfPerson, searchBy } from './search.js';
 
 const handlers = recordHandlers<Contact, ContactUpdate>({
   objectType: 'contact',
@@ -24,12 +24,12 @@ export const contacts: ObjectHandler<Contact, ContactCreate, ContactUpdate> = {
   update: (ctx, id, { changes, options }) => handlers.update(ctx, id, { changes, clear: options.clear ?? [] }),
   delete: (ctx, id) => handlers.remove(ctx, id),
   listDeleted: handlers.listDeleted,
-  search: searchBy(handlers.search, { email: personMatch }),
+  search: searchBy(handlers.search, { email: emailOfPerson, phone: phoneOfPerson }),
 };
 
 export const contactFeatures: FeatureOf<'contact'> = {
   modifiedSince: 'best_effort',
-  searchFields: ['email'],
+  searchFields: ['email', 'phone'],
   searchConsistency: 'immediate',
   customFields: true,
   optimisticConcurrency: false,
