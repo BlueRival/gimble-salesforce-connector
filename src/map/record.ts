@@ -126,10 +126,13 @@ export function customSent(customFields: CustomFieldWrite | undefined, { definit
   const sent: [string, JsonValue][] = [];
   for (const [key, change] of Object.entries(customFields ?? {})) {
     const path = `customFields.${key}`;
-    if (!definitions.some((definition) => definition.key === key)) {
+    const definition = definitions.find((one) => one.key === key);
+    if (definition === undefined) {
       return invalid(path, 'This CRM account has no field with this key. Read the field definitions for the keys.');
     }
-    const written = writeValue(change);
+    // A checkbox is never empty in Salesforce: a write of null is refused.
+    const unchecked = change.type === 'clear' && definition.type === 'boolean';
+    const written = unchecked ? { ok: true as const, value: false } : writeValue(change);
     if (!written.ok) return invalid(path, written.message);
     sent.push([key, written.value]);
   }

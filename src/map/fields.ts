@@ -4,7 +4,8 @@
 // nillable, createable, defaultedOnCreate, updateable; PicklistEntry)
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/field_types.htm (a combobox
 // is a string; currency and percent are doubles)
-import { FieldDefinition, type FieldType, type ObjectType } from '@gimble/server';
+import type { FieldType, ObjectType } from '@gimble/server';
+import { ConnectorField } from '@gimble/server/connector';
 import type { DescribedField } from '../vendor/describe.js';
 
 /** The fields of one object that back unified fields, by API name. */
@@ -54,6 +55,9 @@ function limitsOf({ length, scale }: DescribedField, type: FieldType) {
   return { ...(limited ? { maxLength } : {}), ...(scaled ? { decimals: scale } : {}) };
 }
 
+const htmlOf = ({ htmlFormatted }: DescribedField, type: FieldType) =>
+  type === 'textarea' && htmlFormatted === true ? { html: true } : {};
+
 function choicesOf({ picklistValues, referenceTo }: DescribedField, type: FieldType) {
   const unified = (referenceTo ?? []).flatMap((name) => targets[name] ?? []);
   const options = (picklistValues ?? []).map(({ value, label, active }, order) => ({
@@ -73,11 +77,11 @@ function choicesOf({ picklistValues, referenceTo }: DescribedField, type: FieldT
  * The field definition of one Salesforce field. A field is required when a create must set it, and read only when no
  * write can set it: neither a create nor an update.
  */
-export function definitionOf(objectType: ObjectType, field: DescribedField, unified: UnifiedFields): FieldDefinition {
+export function definitionOf(objectType: ObjectType, field: DescribedField, unified: UnifiedFields): ConnectorField {
   const type = typeOf(field);
   const unifiedField = unified[field.name];
   const help = field.inlineHelpText?.trim();
-  return FieldDefinition.parse({
+  return ConnectorField.parse({
     objectType,
     key: field.name,
     label: field.label,
@@ -87,6 +91,7 @@ export function definitionOf(objectType: ObjectType, field: DescribedField, unif
     readOnly: !field.createable && !field.updateable,
     ...limitsOf(field, type),
     ...choicesOf(field, type),
+    ...htmlOf(field, type),
     ...(help ? { description: help } : {}),
     ...(unifiedField === undefined ? {} : { unifiedField }),
   });

@@ -182,6 +182,13 @@ connect/organization`, because no object of an org with one currency holds it (s
   - An equal contact is refused with 400 `DUPLICATES_DETECTED` by the duplicate rules every new org has active. It is reported as
     `duplicate`, and so is `DUPLICATE_VALUE`, the code of a unique field.
   - The list of deleted records takes an end time inside the coming minute.
+  - A task's `Status` has the same `ApiName` as label. `TaskWhoIds` is no column unless Shared Activities is on.
+  - A recurring task is one row for the series, with no `ActivityDate`, and one dated task for each occurrence. A call
+    made without a date has no `ActivityDate`.
+  - An all-day meeting of two days has 2,880 minutes. An answer of an invitee cannot be changed back to `New`.
+  - A checkbox is never empty: `null` is refused, so a cleared one is sent as `false`.
+  - A rich text field is a `textarea` with `htmlFormatted` true. Its HTML goes to core as it is, marked with `html`.
+  - `ContentNote` is not there in every org (404); `Note` was.
   - An address of a request may have about 20,000 characters: 20,761 passed, 23,061 gave 431 and 24,211 gave 414. The same
     query sent in the body of `POST composite` or `composite/batch` passed at 39,645.
 - Long queries: a query of more than 15,000 encoded characters is the one subrequest of a `POST composite` call, because
@@ -189,7 +196,7 @@ connect/organization`, because no object of an org with one currency holds it (s
 - Unsettled: sandbox login host and sandbox My Domain pattern; refresh token lifetime, rotation and admin policies; PKCE
   required or optional; whether one token can reach more than one org; `If-Match` on record PATCH; Retry-After on limit
   errors; the limit info header format; `convertLead` over SOAP with an OAuth token; sales processes per record type;
-  `ContentNote`; whether the contact role subquery pages past its first rows; how person accounts appear on `Contact`
+  whether the contact role subquery pages past its first rows; how person accounts appear on `Contact`
   queries.
 - Picklists: a field that is not restricted, and some standard ones (`ValidatedFromAddress` of an email), hold values that
   are not among their options. A read leaves such a value out, because the unified model gives only keys of options.
