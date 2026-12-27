@@ -1,4 +1,5 @@
-import { SearchQuery } from '@gimble/server';
+import { FieldDefinition, SearchQuery } from '@gimble/server';
+import { type FieldCache, TenantSettings } from '@gimble/server/connector';
 import { describe, expect, it } from 'vitest';
 import { contacts } from '../../src/contact.js';
 import { deals } from '../../src/deal.js';
@@ -36,6 +37,52 @@ describe('searches of people by email', () => {
     expect(sent[0]?.operation).toBe(`${name}.search`);
     expect(sent[0]?.query?.['q']).toContain(` FROM ${from}${quoted} ORDER BY Id`);
     expect(idsOf(got)).toEqual([[first], next]);
+  });
+});
+
+describe('searches of people by phone', () => {
+  const define = (objectType: string, key: string) =>
+    FieldDefinition.parse({
+      objectType,
+      key,
+      label: key,
+      type: 'phone',
+      custom: false,
+      required: false,
+      readOnly: false,
+    });
+  const withFields = (objectType: string, keys: readonly string[]): FieldCache => ({
+    definitions: async () => ({
+      ok: true,
+      value: keys.map((key) => ({ ...define(objectType, key), unifiedField: 'phones' })),
+    }),
+    settings: async () => ({ ok: true, value: TenantSettings.parse({}) }),
+  });
+  const query = SearchQuery.parse({ field: 'phone', value: '(201) 555-0143' });
+  const pattern = "'%2%0%1%5%5%5%0%1%4%3%'";
+
+  it.each([
+    { search: contacts.search, objectType: 'contact', prefix: '003' },
+    { search: leads.search, objectType: 'lead', prefix: '00Q' },
+  ] as const)('finds a $objectType by the digits of any number it has', async ({ search, objectType, prefix }) => {
+    const { http, sent } = fakeHttp([
+      rows(
+        { ...at(`${prefix}000000000001AAA`, 'a@example.com'), MobilePhone: '201.555.0143' },
+        { ...at(`${prefix}000000000002AAA`, 'b@example.com'), Phone: '+44 201 555 0143' },
+      ),
+    ]);
+    const got = await search?.(callContext(http, withFields(objectType, ['Phone', 'MobilePhone'])), query);
+    expect(sent[0]?.query?.['q']).toContain(
+      ` WHERE (Phone LIKE ${pattern} OR MobilePhone LIKE ${pattern}) ORDER BY Id`,
+    );
+    expect(idsOf(got)).toEqual([[`${prefix}000000000001AAA`], next]);
+  });
+
+  it('finds no one in an org that shows no phone field', async () => {
+    const { http, sent } = fakeHttp([rows()]);
+    const got = await contacts.search?.(callContext(http, withFields('contact', [])), query);
+    expect(sent[0]?.query?.['q']).toContain(' WHERE Id = null ORDER BY Id');
+    expect(idsOf(got)).toEqual([[], next]);
   });
 });
 

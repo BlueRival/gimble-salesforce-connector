@@ -145,11 +145,14 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
   `earliestDateAvailable` after `since` is `validation_failed` on `since`. For an object that holds several kinds of
   record (tasks and calls, emails and drafts), a `queryAll` with the kind's condition keeps the rows of the kind; a row
   the recycle bin no longer holds is kept.
-- Search: email by SOQL equality (`immediate`); phone by SOSL in phone fields, then filtered exactly by core's
-  normalizer (`eventual`, so contact and lead declare `eventual`); company domain by SOQL `LIKE` on `Website`, with the
+- Search: email by SOQL equality (`immediate`); phone by SOQL `LIKE` with `%` around and between the
+  digits, on every phone field the org has, then filtered exactly by core's normalizer (`immediate`). A number is kept as
+  it was typed, and in an org on 2026-12-27 `LIKE` found `+1 201-555-0143`, `(201) 555-0144`, `2015550145` and
+  `201.555.0146` at once, while SOSL in phone fields found none of them minutes after they were created. Such a `LIKE`
+  uses no index, so it reads every contact or lead of the org; company domain by SOQL `LIKE` on `Website`, with the
   normalized domain anywhere in it and `%` and `_` escaped, filtered by the domain normalizer; names by SOQL equality,
-  filtered by the name normalizer, because SOQL compares text without case. Built so far: companies by name and domain, contacts, leads and users by
-  email, deals by name, all `immediate`; phone is not built, and contact and lead become `eventual` with it.
+  filtered by the name normalizer, because SOQL compares text without case. Built so far: companies by name and domain, contacts and leads by email
+  and phone, users by email, deals by name, all `immediate`.
 - Concurrency: `optimisticConcurrency: false` until `If-Match` on record updates is settled.
 - Custom fields: describe per object. The key is the field's API name (custom names end in `__c`). Picklist values
   come from describe and become `FieldOption`s.

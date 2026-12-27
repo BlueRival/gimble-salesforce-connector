@@ -22,6 +22,7 @@ import { deletedPage } from './deleted.js';
 import type { View } from './map/record.js';
 import { soqlTime } from './map/time.js';
 import { queryFirst, queryPage, read } from './query.js';
+import type { Condition } from './search.js';
 import { Created, SObject } from './vendor/sobject.js';
 
 /** One kind of record: the object that holds it and how it becomes a unified record and back. */
@@ -78,7 +79,7 @@ function whereOf(conditions: readonly (string | undefined)[]): string {
 /** What a paged query reads: the rows that meet the condition, from the cursor on. */
 interface Selection {
   readonly operation: string;
-  readonly condition: string | undefined;
+  readonly condition: Condition | undefined;
   readonly fields?: readonly FieldKey[];
   readonly cursor?: string;
 }
@@ -90,9 +91,10 @@ async function selected<Unified, Changes>(
 ): Promise<Outcome<Page<Unified>>> {
   const view = await viewOf(ctx, kind.objectType);
   if (!view.ok) return view;
+  const wanted = typeof condition === 'function' ? condition(view.value) : condition;
   const page = {
     operation,
-    soql: `${selectOf(kind, view.value, fields)}${whereOf([kind.where, condition])} ORDER BY Id`,
+    soql: `${selectOf(kind, view.value, fields)}${whereOf([kind.where, wanted])} ORDER BY Id`,
     ...(cursor === undefined ? {} : { cursor }),
   };
   return queryPage(ctx, page, { schema: SObject, map: (record) => kind.read(record, view.value) });
@@ -273,7 +275,7 @@ export function recordHandlers<Unified, Changes>(kind: RecordKind<Unified, Chang
   return {
     list: (ctx: CallContext, query: ListQuery) => list(kind, ctx, query),
     /** The records that meet a SOQL condition, read from the cursor on. */
-    search: (ctx: CallContext, { condition, cursor }: { readonly condition: string; readonly cursor?: string }) =>
+    search: (ctx: CallContext, { condition, cursor }: { readonly condition: Condition; readonly cursor?: string }) =>
       selected(kind, ctx, {
         operation: `${kind.objectType}.search`,
         condition,
