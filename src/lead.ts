@@ -3,9 +3,10 @@
 // page sforce_api_objects_lead.htm (Name is read only; LastName and Company are required; Status cannot be empty;
 // the conversion fields are read only; a lead has no status; a deleted lead goes to the Recycle Bin and can be
 // undeleted)
-import type { Lead, LeadCreate, LeadUpdate } from '@gimble/server';
-import type { FeatureOf, ObjectHandler } from '@gimble/server/connector';
+import type { Lead, LeadUpdate } from '@gimble/server';
+import type { FeatureOf, LeadHandler } from '@gimble/server/connector';
 import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
+import { convertLead } from './lead-convert.js';
 import { leadColumns, leadOf, leadSent } from './map/lead.js';
 import { editOf, recordHandlers } from './records.js';
 import { emailOfPerson, phoneOfPerson, searchBy } from './search.js';
@@ -19,13 +20,14 @@ const handlers = recordHandlers<Lead, LeadUpdate>({
   columns: leadColumns,
 });
 
-export const leads: ObjectHandler<Lead, LeadCreate, LeadUpdate> = {
+export const leads: LeadHandler = {
   list: handlers.list,
   get: (ctx, id, { fields }) => handlers.get(ctx, id, fields),
   create: handlers.create,
   update: (ctx, id, edit) => handlers.update(ctx, id, editOf(edit)),
   delete: handlers.remove,
   listDeleted: handlers.listDeleted,
+  convert: convertLead,
   search: searchBy(handlers.search, { email: emailOfPerson, phone: phoneOfPerson }),
 };
 
@@ -39,6 +41,7 @@ export const leadFeatures: FeatureOf<'lead'> = {
   optimisticConcurrency: true,
   deletion: 'recoverable',
   deletedWindowDays,
+  convertRequires: [],
   fields: {
     name: readOnly,
     firstName: readWrite,

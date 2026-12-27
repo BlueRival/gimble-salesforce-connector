@@ -1,0 +1,55 @@
+{
+  "source": "https://developer.salesforce.com/docs/atlas.en-us.api.meta/api/sforce_api_calls_convertlead.htm",
+  "operation": "convert",
+  "input": {
+    "id": "00Q000000000001AAA",
+    "input": {
+      "contact": {
+        "mode": "create"
+      },
+      "company": {
+        "mode": "create"
+      }
+    }
+  },
+  "responses": [
+    {
+      "status": 200,
+      "body": {
+        "totalSize": 1,
+        "done": true,
+        "records": [
+          {
+            "attributes": {
+              "type": "Lead"
+            },
+            "Id": "00Q000000000001AAA",
+            "IsConverted": false
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "totalSize": 1,
+        "done": true,
+        "records": [
+          {
+            "attributes": {
+              "type": "LeadStatus"
+            },
+            "ApiName": "Closed - Converted"
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns=\"urn:partner.soap.sforce.com\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><soapenv:Header><LimitInfoHeader><limitInfo><current>138</current><limit>15000</limit><type>API REQUESTS</type></limitInfo></LimitInfoHeader></soapenv:Header><soapenv:Body><convertLeadResponse><result><accountId>001000000000001AAA</accountId><contactId>003000000000001AAA</contactId><leadId>00Q000000000001AAA</leadId><opportunityId xsi:nil=\"true\"/><success>true</success></result></convertLeadResponse></soapenv:Body></soapenv:Envelope>"
+    }
+  ],
+  "expect": {
+    "ok": true
+  }
+}

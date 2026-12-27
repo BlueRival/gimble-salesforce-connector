@@ -133,8 +133,14 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     the type `OtherAddress` for each person, at most 200. The vendor does not turn an address into a relation by itself,
     and refuses a contact without an address in `ToIds`, so `ToIds` is not used. Seen in an org on 2026-12-27. `listDeleted` works as for the other objects. Deletion
     is recoverable.
-  - Lead conversion: the vendor documents it as the SOAP `convertLead` call. The connector sends it as a `text`
-    body with the SOAP envelope, on the same host and token. `convert` stays undeclared until a sandbox call proves it.
+  - Lead conversion: only the SOAP API has it (`convertLead`; the org's REST actions have none). The access token goes in
+    the `SessionHeader`, because the bearer header alone answers `INVALID_SESSION_ID`, so the body is of the kind
+    `signed`, which core writes again after a refresh. The elements are sent in the order of the vendor's schema. Seen in
+    an org on 2026-12-27: a refused conversion answers 200 with `success` false and a `statusCode`
+    (`CANNOT_UPDATE_CONVERTED_LEAD`, `DUPLICATES_DETECTED`, `INVALID_ID_FIELD`, `REQUIRED_FIELD_MISSING`,
+    `INVALID_STATUS`); a missing lead gives `UNKNOWN_EXCEPTION`, so the lead is read first; a refused call answers 500
+    with a fault. The answer is read by the names of a few elements, without an XML parser: text in it has its `<`
+    escaped. Lead, stage and converted status are checked before the call, because a conversion cannot be undone.
 - Sync: SOQL filtered on `SystemModstamp` at whole seconds (`modifiedSince: best_effort`: the vendor documents that
   `SystemModstamp` does not capture every field change). Lists page with `nextRecordsUrl`, 2,000 rows
   at most per page.

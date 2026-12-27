@@ -23,6 +23,10 @@ export const restPath = (path: string) => `/services/data/${API_VERSION}/${path}
 /** The address of a REST path, such as `query`. */
 export const rest = (credentials: Credentials, path: string) => `${instanceOf(credentials)}${restPath(path)}`;
 
+/** The address of the SOAP API, for what the REST API does not have. */
+export const soapUrl = (credentials: Credentials) =>
+  `${instanceOf(credentials)}/services/Soap/u/${API_VERSION.slice(1)}`;
+
 /** The address of a path the API gave back, such as a `nextRecordsUrl`, which starts at `/services/data`. */
 export const given = (credentials: Credentials, path: string) => `${instanceOf(credentials)}${path}`;
 

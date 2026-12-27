@@ -17,6 +17,7 @@
 // rolled back for another's failure say ALL_OR_NONE_OPERATION_ROLLED_BACK)
 import { type Classification, type Classifier, type HttpResponse, parseJson } from '@gimble/server/connector';
 import { z } from 'zod';
+import { convertFailure } from './vendor/convert.js';
 
 const ApiError = z.looseObject({ errorCode: z.string(), message: z.string().optional() });
 const OAuthError = z.looseObject({ error: z.string() });
@@ -175,4 +176,26 @@ export const classify: Classifier = (response) => {
   if (status >= 200 && status < 300) return succeeded(response);
   if (status >= 300 && status < 400) return error('response_invalid', messages.redirect, {});
   return failed(status, vendorOf(response));
+};
+
+/** The status the REST API gives for what the SOAP API says only with a code. Any other code refuses the input. */
+const soapStatus: Readonly<Record<string, number>> = {
+  INVALID_SESSION_ID: 401,
+  API_DISABLED_FOR_ORG: 403,
+  REQUEST_LIMIT_EXCEEDED: 403,
+  INSUFFICIENT_ACCESS: 403,
+  INSUFFICIENT_ACCESS_OR_READONLY: 403,
+  INSUFFICIENT_ACCESS_ON_CROSS_REFERENCE_ENTITY: 403,
+  CANNOT_UPDATE_CONVERTED_LEAD: 409,
+  SERVER_UNAVAILABLE: 503,
+};
+
+const unreadable = error('response_invalid', 'The CRM sent an answer that Gimble does not understand.', {});
+
+/** What the answer to the conversion of a lead means. The status is 500 for every refusal of the call. */
+export const classifyConvert: Classifier = (response) => {
+  const failure = convertFailure(response.bodyText);
+  if (failure === undefined) return { kind: 'ok' };
+  if (failure.code === 'UNKNOWN') return classify(response).kind === 'ok' ? unreadable : classify(response);
+  return failed(soapStatus[failure.code] ?? 400, failure);
 };

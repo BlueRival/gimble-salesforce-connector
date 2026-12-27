@@ -130,14 +130,19 @@ a limit is used up reads as `quota_exhausted`.
   The email address is read with the kind `other`. A deleted contact goes to the Recycle Bin. Search finds
   contacts by exact email address, in any case, and by phone: the contacts one of whose numbers has exactly the same
   digits, however it is written. A country code counts as digits.
-- Leads: list, get, create, update and delete. First and last name, title, company name, website, lead source, lead
+- Leads: list, get, create, update, delete and convert. First and last name, title, company name, website, lead source, lead
   status, owner, email, phones and the address are read and written; the full name and whether the lead was converted
   (with the company, contact and deal it became) are read only. A last name and a company name are required to create
   one. A lead owned by a queue has no owner; the queue's id is in the custom field `owner_queue`. Salesforce keeps one
   email address, one work, one mobile and one fax number, and one address on a lead, so a write with more, or with a
   phone of another kind, is refused. The address may be of any kind. The email address and the address are read with the kind `other`. The date of a
   conversion is in `customFields`. A deleted lead goes to the Recycle Bin. Search finds leads
-  by exact email address and by phone, as for contacts. Conversion is not available yet.
+  by exact email address and by phone, as for contacts.
+- Converting a lead: into a new or an existing company and contact, with or without a new deal. Salesforce always gives a
+  lead a company, and takes an existing contact only together with its company. The lead gets the first status your org
+  has for converted leads. A stage and a close date of the deal are written after the conversion; without them the deal
+  starts in the first stage and closes at the end of the quarter. When that last write fails, the error names the
+  records that were made. An owner is given to new records only. A conversion cannot be undone.
 - Deals: list, get, create, update and delete, from opportunities. Name, amount, probability, close date, company (the
   opportunity's account), owner, lead source and stage are read and written; whether the deal is open, won or lost
   follows its stage and is read only. Its contacts are its contact roles, the primary contact first; writing the list
