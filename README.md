@@ -100,26 +100,6 @@ that user needs access to the API. With a packaged app, an admin installs the pa
   is refused for the token, the connector gets a new one with the refresh token. Revoking a link revokes the refresh
   token, which ends its access tokens too.
 
-## Live test
-
-`npm run test:live` runs the connector checks against a real Salesforce org. It is never part of
-`npm test` or CI. It reads these environment variables, and stops before any request when a required one is missing:
-
-| Variable                          | What it holds                                                                                                                                                                    |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GIMBLE_SALESFORCE_CLIENT_ID`     | Required: the consumer key of your external client app.                                                                                                                          |
-| `GIMBLE_SALESFORCE_CLIENT_SECRET` | Required: the consumer secret of the same app.                                                                                                                                   |
-| `GIMBLE_LIVE_SEED`                | Optional: the number that picks the test data. Each run logs the seed it used, so a failing run can be repeated.                                                                 |
-| `GIMBLE_LIVE_PROFILE`             | Optional: `hard` writes names with quotes and accents and empties every field that can be emptied.                                                                               |
-| `GIMBLE_LIVE_RECORD`              | Optional: `1` saves every call of the run under `test/fixtures/`, without tokens and with the account replaced, for `npm test` to replay. Read the files before you commit them. |
-
-The first run prints an address. Open it in a browser and sign in to the test account. The browser then returns to
-`http://localhost:8765/callback` on your machine, so add that address to the app at the CRM first. The run keeps the
-connection in `.env.connection`, which git ignores, and later runs use it without a sign-in. That file holds the
-credentials of the account. Delete it to sign in again.
-
-The run creates records and deletes them at the end. Use an account that holds nothing else.
-
 ## Request limits
 
 The connector paces requests to the limits of a Developer Edition org: 15,000 a day and 5 at a time. Other editions
@@ -218,7 +198,7 @@ a limit is used up reads as `quota_exhausted`.
 
 ## Checked against a Salesforce org
 
-The live tests pass against a Developer Edition org with one currency. Not checked, because that org does not have them:
+Calls to a Developer Edition org with one currency confirmed the rest. Not checked, because that org does not have them:
 
 - The login host of sandboxes, and whether a refresh token is rotated.
 - Orgs with several currencies, person accounts, sales processes, and Shared Activities (tasks and meetings with several
