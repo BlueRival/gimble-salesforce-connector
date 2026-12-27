@@ -190,6 +190,19 @@ describe('the attendees of a meeting', () => {
     expect(other.sent).toEqual([]);
   });
 
+  it('are not changed when who is invited cannot be read, or one of them cannot be invited', async () => {
+    const unreadable = fakeHttp([{}]);
+    const changes = MeetingUpdate.parse({ attendees });
+    const edit = { changes, options: {} };
+    const got = await meetings.update?.(callContext(unreadable.http, cache), id, edit);
+    expect(got).toMatchObject({ ok: false, error: { code: 'response_invalid' } });
+    const { http, sent } = fakeHttp([none]);
+    const stranger = { changes: MeetingUpdate.parse({ attendees: [{ name: 'Ada' }] }), options: {} };
+    const refused = await meetings.update?.(callContext(http, cache), id, stranger);
+    expect(refused).toMatchObject({ ok: false, error: { issues: [{ path: 'attendees.0' }] } });
+    expect([unreadable.sent.length, sent.length]).toEqual([1, 1]);
+  });
+
   it('are refused when they are no record, before anything is sent', async () => {
     const { http, sent } = fakeHttp([]);
     const input = MeetingCreate.parse({ ...timing, attendees: [{ email: 'ada@example.com' }], links });

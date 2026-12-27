@@ -34,7 +34,10 @@ describe('attendeesOf', () => {
   });
 
   it('leaves out a room, a person no longer invited, and a meeting with no one', () => {
-    const rows = [row('023000000000001AAA', 'Calendar', 'Accepted'), row(ada, 'Contact', 'Uninvited')];
+    const hidden = { RelationId: ben, Status: null, Relation: null };
+    const rows = [row('023000000000001AAA', 'Calendar', 'Accepted'), row(ada, 'Contact', 'Uninvited'), hidden];
+    const noAnswer = { ...row(ada, 'Contact', 'New'), Status: null };
+    expect(attendeesOf(invited([noAnswer]))).toEqual([]);
     expect(attendeesOf(invited(rows))).toEqual([]);
     expect(attendeesOf(SObject.parse({ Id: event, EventRelations: null }))).toEqual([]);
   });
