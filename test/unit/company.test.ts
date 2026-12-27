@@ -273,3 +273,69 @@ describe('companies, when a step fails', () => {
     expect(sent).toHaveLength(1);
   });
 });
+
+describe('the version of a company', () => {
+  const versioned: FieldCache = {
+    ...cache,
+    definitions: async () => ({
+      ok: true,
+      value: [...definitions, define('LastModifiedDate', 'datetime', { readOnly: true })],
+    }),
+  };
+  const version = '2026-03-04T05:06:07.000+0000';
+  const header = { 'If-Unmodified-Since': 'Wed, 04 Mar 2026 05:06:07 GMT' };
+  const row = { totalSize: 1, done: true, records: [{ ...account, LastModifiedDate: version }] };
+
+  it('is the time of the last change, read even when only other custom fields are asked for', async () => {
+    const { http, sent } = fakeHttp([row]);
+    const got = await companies.get?.(callContext(http, versioned), id, { fields: [FieldKey.parse('Size__c')] });
+    expect(got).toMatchObject({ ok: true, value: { version } });
+    expect(sent[0]?.query).toEqual(byId('Id, Name, Phone, Fax, Size__c, LastModifiedDate'));
+  });
+
+  it('goes with an update as a condition, which is not sent twice', async () => {
+    const { http, sent } = fakeHttp([{}, row]);
+    const edit = { changes: CompanyUpdate.parse({ name: 'New' }), options: { expectedVersion: version } };
+    expect(await companies.update?.(callContext(http, versioned), id, edit)).toMatchObject({ ok: true });
+    expect(sent[0]).toMatchObject({ method: 'PATCH', headers: header, retrySafe: false });
+  });
+
+  it('is checked by a change of nothing in the same call as a delete', async () => {
+    const { http, sent } = fakeHttp([{}]);
+    const url = `/services/data/v67.0/sobjects/Account/${id}`;
+    expect(await companies.delete?.(callContext(http, versioned), id, { expectedVersion: version })).toMatchObject({
+      ok: true,
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      method: 'POST',
+      url: `${base}/composite`,
+      operation: 'company.delete',
+      body: {
+        value: {
+          allOrNone: true,
+          compositeRequest: [
+            { method: 'PATCH', url, body: {}, httpHeaders: header },
+            { method: 'DELETE', url },
+          ],
+        },
+      },
+    });
+  });
+
+  it('is refused without a request when it is not a time', async () => {
+    const { http, sent } = fakeHttp([]);
+    const ctx = callContext(http, versioned);
+    const expectedVersion = 'x';
+    const got = [
+      await companies.update?.(ctx, id, { changes: CompanyUpdate.parse({}), options: { expectedVersion } }),
+      await companies.delete?.(ctx, id, { expectedVersion }),
+    ];
+    for (const one of got)
+      expect(one).toMatchObject({
+        ok: false,
+        error: { code: 'validation_failed', issues: [{ path: 'expectedVersion' }] },
+      });
+    expect(sent).toEqual([]);
+  });
+});

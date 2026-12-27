@@ -183,6 +183,9 @@ a limit is used up reads as `quota_exhausted`.
 - Pipelines: list and get. Salesforce sets the stages a deal can use per sales process; this connector does not read
   sales processes yet, so it gives one pipeline, `default`, named "Opportunity stages", with every active stage in
   order. Each stage's id is its API name.
+- Records that changed meanwhile: every record but an email has a `version`, the time of its last change. An update or a
+  delete with an older `expectedVersion` returns `conflict` and changes nothing. Salesforce compares whole seconds, so a
+  second change within the same second is not noticed.
 - Duplicates: a new org refuses a contact, lead or account that is like one it has. The write returns `duplicate`.
 - Field definitions: from Salesforce's describe of each object, standard and custom fields alike. A field type
   Gimble has no type for (such as a compound address) is listed as `unsupported`. A picklist that is not restricted can

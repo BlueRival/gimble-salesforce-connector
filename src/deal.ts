@@ -18,7 +18,7 @@ import { firstOpenStage } from './map/pipeline.js';
 import { invalid } from './map/record.js';
 import { activeStages } from './pipeline.js';
 import { queryFirst } from './query.js';
-import { recordHandlers } from './records.js';
+import { editOf, recordHandlers } from './records.js';
 import { nameMatch, searchBy } from './search.js';
 
 const handlers = recordHandlers<Deal, DealUpdate>({
@@ -91,7 +91,7 @@ const update: NonNullable<ObjectHandler<Deal, DealCreate, DealUpdate>['update']>
   }
   const roles = await contactWrites(ctx, id, { changes: edit.changes, clear });
   if (!roles.ok) return roles;
-  return handlers.update(ctx, id, { changes: edit.changes, clear, alongside: roles.value });
+  return handlers.update(ctx, id, { ...editOf(edit), alongside: roles.value });
 };
 
 export const deals: ObjectHandler<Deal, DealCreate, DealUpdate> = {
@@ -99,7 +99,7 @@ export const deals: ObjectHandler<Deal, DealCreate, DealUpdate> = {
   get: (ctx, id, { fields }) => handlers.get(ctx, id, fields),
   create,
   update,
-  delete: (ctx, id) => handlers.remove(ctx, id),
+  delete: handlers.remove,
   listDeleted: handlers.listDeleted,
   search: searchBy(handlers.search, { name: nameMatch }),
 };
@@ -112,7 +112,7 @@ export const dealFeatures: FeatureOf<'deal'> = {
   searchFields: ['name'],
   searchConsistency: 'immediate',
   customFields: true,
-  optimisticConcurrency: false,
+  optimisticConcurrency: true,
   deletion: 'recoverable',
   deletedWindowDays,
   fields: {

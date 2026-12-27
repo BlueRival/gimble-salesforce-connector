@@ -195,6 +195,18 @@ describe('deals', () => {
       expect(sent).toHaveLength(2);
     });
 
+    it('checks the version in the same call when only the contacts change', async () => {
+      const { http, sent } = fakeHttp([roles(), {}, one(record)]);
+      const options = { expectedVersion: '2026-03-04T05:06:07.000+0000' };
+      const { changes } = edit({ contactIds: [contact] });
+      expect(await deals.update?.(callContext(http, cache), id, { changes, options })).toMatchObject({ ok: true });
+      const httpHeaders = { 'If-Unmodified-Since': 'Wed, 04 Mar 2026 05:06:07 GMT' };
+      expect(sent[1]).toMatchObject({
+        url: composite,
+        body: { value: { compositeRequest: [{ method: 'PATCH', body: {}, httpHeaders }, { url: collection }] } },
+      });
+    });
+
     it('refuses too many contacts before sending anything', async () => {
       const { http, sent } = fakeHttp([]);
       const many = Array.from({ length: 201 }, (_, index) =>

@@ -2,7 +2,7 @@ import type { Note, NoteCreate, NoteUpdate } from '@gimble/server';
 import type { FeatureOf, ObjectHandler } from '@gimble/server/connector';
 import { deletedWindowDays, readWrite, unreadable } from './features.js';
 import { noteColumns, noteOf, noteSent } from './map/note.js';
-import { recordHandlers } from './records.js';
+import { editOf, recordHandlers } from './records.js';
 
 const handlers = recordHandlers<Note, NoteUpdate>({
   objectType: 'note',
@@ -16,8 +16,8 @@ export const notes: ObjectHandler<Note, NoteCreate, NoteUpdate> = {
   list: handlers.list,
   get: (ctx, id, { fields }) => handlers.get(ctx, id, fields),
   create: (ctx, input) => handlers.create(ctx, input),
-  update: (ctx, id, edit) => handlers.update(ctx, id, { changes: edit.changes, clear: edit.options.clear ?? [] }),
-  delete: (ctx, id) => handlers.remove(ctx, id),
+  update: (ctx, id, edit) => handlers.update(ctx, id, editOf(edit)),
+  delete: handlers.remove,
   listDeleted: handlers.listDeleted,
 };
 
@@ -33,7 +33,7 @@ export const noteFeatures: FeatureOf<'note'> = {
   modifiedSince: 'best_effort',
   searchFields: [],
   customFields: true,
-  optimisticConcurrency: false,
+  optimisticConcurrency: true,
   deletion: 'recoverable',
   deletedWindowDays,
   maxLinks: {

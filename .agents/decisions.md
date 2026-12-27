@@ -153,7 +153,12 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
   normalized domain anywhere in it and `%` and `_` escaped, filtered by the domain normalizer; names by SOQL equality,
   filtered by the name normalizer, because SOQL compares text without case. Built so far: companies by name and domain, contacts and leads by email
   and phone, users by email, deals by name, all `immediate`.
-- Concurrency: `optimisticConcurrency: false` until `If-Match` on record updates is settled.
+- Concurrency: `optimisticConcurrency: true` for every record but an email, whose fields nobody can change. The version
+  is `LastModifiedDate`, sent as `If-Unmodified-Since`, which counts whole seconds. Seen in an org on 2026-12-27, on
+  accounts, contacts, leads, opportunities, tasks, events and notes: an update with an older time answers 412, alone and
+  in a composite call; a time in the future answers 400 `BAD_HEADER`; a `DELETE` with the header answers 500. So a delete
+  with a version is one composite call, all or none: a `PATCH` of nothing with the header, then the `DELETE`. ETags are
+  not used: they work on accounts only, and come only with a read of one record.
 - Custom fields: describe per object. The key is the field's API name (custom names end in `__c`). Picklist values
   come from describe and become `FieldOption`s.
 - Money: `currency` fields with `CurrencyIsoCode` when the org has multi-currency; otherwise the org's currency from
@@ -194,9 +199,11 @@ connect/organization`, because no object of an org with one currency holds it (s
 - Long queries: a query of more than 15,000 encoded characters is the one subrequest of a `POST composite` call, because
   it does not fit an address. Seen in an org: such a call answers as the query does, its `nextRecordsUrl` included.
 - Unsettled: sandbox login host and sandbox My Domain pattern; refresh token lifetime, rotation and admin policies; PKCE
-  required or optional; whether one token can reach more than one org; `If-Match` on record PATCH; Retry-After on limit
-  errors; the limit info header format; `convertLead` over SOAP with an OAuth token; sales processes per record type;
-  whether the contact role subquery pages past its first rows; how person accounts appear on `Contact`
-  queries.
+  required or optional; whether one token can reach more than one org; Retry-After on limit
+  errors; whether the contact role subquery pages past 200 rows; how person accounts appear on `Contact` queries. Each
+  needs another org.
+- Settled in an org on 2026-12-27: the limit header is `sforce-limit-info: api-usage=1/15000`. A subquery gave 200 contact
+  roles in one answer. `convertLead` over SOAP takes the OAuth access token. The stages of a record type are in
+  `ui-api/object-info/Opportunity/picklist-values/<record type id>/StageName`.
 - Picklists: a field that is not restricted, and some standard ones (`ValidatedFromAddress` of an email), hold values that
   are not among their options. A read leaves such a value out, because the unified model gives only keys of options.
