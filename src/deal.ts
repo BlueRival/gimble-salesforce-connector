@@ -5,7 +5,7 @@
 // a deleted opportunity goes to the Recycle Bin and can be undeleted), and page
 // sforce_api_objects_opportunitycontactrole.htm (the contacts of a deal are its contact roles, read through the
 // OpportunityContactRoles relationship)
-import { type Deal, type DealCreate, type DealUpdate, RemoteId } from '@gimble/server';
+import type { Deal, DealCreate, DealUpdate, RemoteId } from '@gimble/server';
 import { type CallContext, fail, type FeatureOf, type ObjectHandler, type Outcome } from '@gimble/server/connector';
 import { z } from 'zod';
 import { salesforceId } from './api.js';
@@ -16,7 +16,7 @@ import { RoleRow, roleWrites } from './map/contact-roles.js';
 import { dealColumns, dealOf, dealSent } from './map/deal.js';
 import { firstOpenStage } from './map/pipeline.js';
 import { invalid } from './map/record.js';
-import { activeStages } from './pipeline.js';
+import { everyPipeline } from './pipeline.js';
 import { queryFirst } from './query.js';
 import { editOf, recordHandlers } from './records.js';
 import { nameMatch, searchBy } from './search.js';
@@ -29,14 +29,32 @@ const handlers = recordHandlers<Deal, DealUpdate>({
   columns: dealColumns,
 });
 
+/** The place of a deal, and what an answer about it is reported as. */
+interface Place {
+  readonly operation: string;
+  readonly pipelineId: RemoteId | undefined;
+  /** The start of the paths in the issues. */
+  readonly prefix?: string;
+}
+
+/** The first open stage of the pipeline given, or of the default one, for a deal that names no stage. */
+export async function firstPlace(ctx: CallContext, { operation, pipelineId, prefix = '' }: Place) {
+  const every = await everyPipeline(ctx, operation);
+  if (!every.ok) return every;
+  const pipeline = every.value.find(({ id, isDefault }) => (pipelineId === undefined ? isDefault : id === pipelineId));
+  if (pipeline === undefined) return invalid(`${prefix}pipelineId`, 'There is no pipeline with this id.');
+  const stageId = firstOpenStage(pipeline);
+  if (stageId === undefined) {
+    return invalid(`${prefix}stageId`, 'There is no open stage to put the deal in. Give a stageId.');
+  }
+  return { ok: true, value: { pipelineId: pipeline.id, stageId } } as const;
+}
+
 /** The deal to create, in the first open stage when it names none: Salesforce needs a stage. */
 async function staged(ctx: CallContext, input: DealCreate): Promise<Outcome<DealCreate>> {
   if (input.stageId !== undefined) return { ok: true, value: input };
-  const stages = await activeStages(ctx, 'deal.create');
-  if (!stages.ok) return stages;
-  const first = RemoteId.safeParse(firstOpenStage(stages.value));
-  if (!first.success) return invalid('stageId', 'There is no open stage to put the deal in. Give a stageId.');
-  return { ok: true, value: { ...input, stageId: first.data } };
+  const place = await firstPlace(ctx, { operation: 'deal.create', pipelineId: input.pipelineId });
+  return place.ok ? { ok: true, value: { ...input, ...place.value } } : place;
 }
 
 async function create(ctx: CallContext, input: DealCreate): Promise<Outcome<Deal>> {

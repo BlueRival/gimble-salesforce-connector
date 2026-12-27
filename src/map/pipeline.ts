@@ -1,29 +1,29 @@
-// The one pipeline of a Salesforce org, made of its opportunity stages. Written from:
+// The pipelines of a Salesforce org, made of its opportunity stages. Written from:
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/ (the Object Reference),
 // page sforce_api_objects_opportunitystage.htm
 // (each stage is a value of the StageName picklist of an opportunity, identified by its ApiName; IsClosed and IsWon
 // say how a deal in it ends; DefaultProbability is its probability)
-// Salesforce sets the stages of a sales process per record type; reading sales processes is not settled, so every
-// active stage is in one pipeline.
+// Salesforce sets the stages by sales process, and a sales process belongs to a record type of the opportunity. So a
+// record type is a pipeline, and the deals without a record type are in one more.
 import { Decimal, Pipeline, RemoteId } from '@gimble/server';
+import type { RecordType } from '../vendor/record-type.js';
 import type { OpportunityStage } from '../vendor/stage.js';
 import { entry } from './record.js';
 
-/** The id of the one pipeline. */
-export const pipelineId = RemoteId.parse('default');
+/** The id of the pipeline of the deals that have no record type. */
+export const plainPipelineId = RemoteId.parse('default');
 
 const outcomeOf = ({ IsClosed, IsWon }: OpportunityStage) => {
   if (!IsClosed) return 'open';
   return IsWon ? 'won' : 'lost';
 };
 
-/** The one pipeline, from the stages in their order. A stage's id is its API name, which a deal holds. */
-export function pipelineOf(stages: readonly OpportunityStage[]): Pipeline {
-  return Pipeline.parse({
-    id: pipelineId,
-    name: 'Opportunity stages',
-    isDefault: true,
-    status: 'active',
+type Head = Pick<Pipeline, 'id' | 'name' | 'isDefault' | 'status'>;
+
+/** A pipeline, from its stages in their order. A stage's id is its API name, which a deal holds. */
+const pipelineOf = (head: Head, stages: readonly OpportunityStage[]): Pipeline =>
+  Pipeline.parse({
+    ...head,
     stages: stages.map((stage, order) => {
       const probability = Decimal.safeParse(String(stage.DefaultProbability));
       return {
@@ -36,8 +36,19 @@ export function pipelineOf(stages: readonly OpportunityStage[]): Pipeline {
       };
     }),
   });
+
+/** The pipeline of the deals that have no record type, with every stage. */
+export const plainPipeline = (stages: readonly OpportunityStage[], isDefault: boolean): Pipeline =>
+  pipelineOf({ id: plainPipelineId, name: 'Opportunity stages', isDefault, status: 'active' }, stages);
+
+/** The pipeline of a record type, with the stages it offers. One the user cannot put deals in is archived. */
+export function typedPipeline(type: RecordType, stages: readonly OpportunityStage[], offered: readonly string[]) {
+  const own = offered.flatMap((name) => stages.filter(({ ApiName }) => ApiName === name));
+  const status = type.available ? 'active' : 'archived';
+  const { name, defaultRecordTypeMapping: isDefault } = type;
+  return pipelineOf({ id: RemoteId.parse(type.recordTypeId), name, isDefault, status }, own);
 }
 
 /** The first stage a deal can be open in, which a deal starts in when no stage is given. */
-export const firstOpenStage = (stages: readonly OpportunityStage[]): string | undefined =>
-  stages.find(({ IsClosed }) => !IsClosed)?.ApiName;
+export const firstOpenStage = ({ stages }: Pipeline): RemoteId | undefined =>
+  stages.find(({ outcome }) => outcome === 'open')?.id;

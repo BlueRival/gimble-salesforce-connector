@@ -140,7 +140,7 @@ describe('dealSent', () => {
     expect(got).toEqual({ ok: true, value: { LeadSource: null } });
   });
 
-  it('sends every writable field to the field behind it, and leaves the pipeline out', () => {
+  it('sends every writable field to the field behind it, and leaves the pipeline out in an org without record types', () => {
     const got = sent({
       name: 'Example renewal',
       amount: { amount: '99.5', currency: 'USD' },
@@ -167,6 +167,15 @@ describe('dealSent', () => {
         NextStep: 'Send the quote',
       },
     });
+  });
+
+  it('sends the pipeline as the record type to an org that has record types', () => {
+    const recordType = define('RecordTypeId', 'reference', { unifiedField: 'pipelineId' });
+    const typed = { ...view, definitions: [...definitions, recordType] };
+    const place = (pipelineId: string) => dealSent(DealUpdate.parse({ pipelineId }), typed, []);
+    expect(place('012000000000001AAA')).toEqual({ ok: true, value: { RecordTypeId: '012000000000001AAA' } });
+    expect(place('default')).toEqual({ ok: true, value: { RecordTypeId: null } });
+    expect(dealOf(deal({ RecordTypeId: '012000000000001AAA' }), typed).pipelineId).toBe('012000000000001AAA');
   });
 
   it('sets the currency of the opportunity with its amount when the org has several currencies', () => {

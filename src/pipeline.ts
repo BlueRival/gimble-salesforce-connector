@@ -1,37 +1,63 @@
-// The one pipeline of a Salesforce org. Written from:
+// The pipelines of a Salesforce org. Written from:
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/ (the Object Reference),
 // page sforce_api_objects_opportunitystage.htm (OpportunityStage supports query; IsActive says whether a stage can
-// be used; SortOrder orders the stages)
+// be used; SortOrder orders the stages), and the pages named in vendor/record-type.ts
 import type { Pipeline, RemoteId } from '@gimble/server';
 import { type CallContext, fail, type FeatureOf, type ObjectHandler, type Outcome } from '@gimble/server/connector';
-import { messages } from './classify.js';
+import { rest } from './api.js';
+import { classify, messages } from './classify.js';
 import { readOnly } from './features.js';
-import { pipelineId, pipelineOf } from './map/pipeline.js';
-import { queryEvery } from './query.js';
+import { plainPipeline, typedPipeline } from './map/pipeline.js';
+import { queryEvery, read } from './query.js';
+import { PicklistValues, type RecordType, RecordTypes } from './vendor/record-type.js';
 import { OpportunityStage } from './vendor/stage.js';
 
 const soql =
   'SELECT Id, ApiName, MasterLabel, IsClosed, IsWon, DefaultProbability, SortOrder FROM OpportunityStage' +
   ' WHERE IsActive = true ORDER BY SortOrder';
 
-/** Every active stage in its order, in one call. */
-export const activeStages = (ctx: CallContext, operation: string): Promise<Outcome<readonly OpportunityStage[]>> =>
-  queryEvery(ctx, { operation, soql, what: 'stages' }, OpportunityStage);
+/** The record types of the opportunity that are in use, without the master one, which stands for having none. */
+async function recordTypes(ctx: CallContext, operation: string): Promise<Outcome<readonly RecordType[]>> {
+  const request = read(rest(ctx.credentials, 'sobjects/Opportunity/describe'), operation);
+  const got = await ctx.http.json(request, RecordTypes, classify);
+  if (!got.ok) return got;
+  return { ok: true, value: got.value.value.recordTypeInfos.filter(({ active, master }) => active && !master) };
+}
 
-async function thePipeline(ctx: CallContext, operation: string): Promise<Outcome<Pipeline>> {
-  const stages = await activeStages(ctx, operation);
-  return stages.ok ? { ok: true, value: pipelineOf(stages.value) } : stages;
+/** The API names of the stages a record type offers, in order. */
+async function offeredStages(ctx: CallContext, operation: string, { recordTypeId }: RecordType) {
+  const path = `ui-api/object-info/Opportunity/picklist-values/${recordTypeId}/StageName`;
+  return ctx.http.json(read(rest(ctx.credentials, path), operation), PicklistValues, classify);
+}
+
+/** Every pipeline: one per record type in use, and one for the deals that have none. */
+export async function everyPipeline(ctx: CallContext, operation: string): Promise<Outcome<readonly Pipeline[]>> {
+  const stages = await queryEvery(ctx, { operation, soql, what: 'stages' }, OpportunityStage);
+  if (!stages.ok) return stages;
+  const types = await recordTypes(ctx, operation);
+  if (!types.ok) return types;
+  const typed: Pipeline[] = [];
+  for (const type of types.value) {
+    const offered = await offeredStages(ctx, operation, type);
+    if (!offered.ok) return offered;
+    const names = offered.value.value.values.map(({ value }) => value);
+    typed.push(typedPipeline(type, stages.value, names));
+  }
+  const isDefault = !typed.some((one) => one.isDefault);
+  return { ok: true, value: [...typed, plainPipeline(stages.value, isDefault)] };
 }
 
 async function get(ctx: CallContext, id: RemoteId): Promise<Outcome<Pipeline>> {
-  if (id !== pipelineId) return fail('not_found', messages[404]);
-  return thePipeline(ctx, 'pipeline.get');
+  const every = await everyPipeline(ctx, 'pipeline.get');
+  if (!every.ok) return every;
+  const found = every.value.find((one) => one.id === id);
+  return found === undefined ? fail('not_found', messages[404]) : { ok: true, value: found };
 }
 
 export const pipelines: ObjectHandler<Pipeline, never, never> = {
   list: async (ctx) => {
-    const one = await thePipeline(ctx, 'pipeline.list');
-    return one.ok ? { ok: true, value: { items: [one.value] } } : one;
+    const every = await everyPipeline(ctx, 'pipeline.list');
+    return every.ok ? { ok: true, value: { items: every.value } } : every;
   },
   get,
 };

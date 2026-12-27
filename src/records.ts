@@ -49,7 +49,8 @@ function unified<Unified, Changes>(kind: RecordKind<Unified, Changes>, record: S
   return { ...kind.read(record, view), ...entry('version', version) };
 }
 
-async function viewOf(ctx: CallContext, objectType: ObjectType): Promise<Outcome<View>> {
+/** What the mapping of one kind of record needs to know of the org. */
+export async function viewOf(ctx: CallContext, objectType: ObjectType): Promise<Outcome<View>> {
   const definitions = await ctx.fields.definitions(objectType);
   if (!definitions.ok) return definitions;
   const settings = await ctx.fields.settings();
