@@ -128,30 +128,33 @@ a limit is used up reads as `quota_exhausted`.
 
 ## Objects
 
-- Users: list, get and search by exact email address (active users only), read only. Name, first and last name, email, status and time zone are read. A user who cannot
+- Users: list, get and search by exact email address (active users only), read only. Name, first and last name, email,
+  status and time zone are read. The accounts of the system and users with Chatter only are left out of lists and
+  searches, because Salesforce does not let them own every kind of record. A user who cannot
   log in (`IsActive` false) is archived, and is listed only when `includeArchived` is set. Lists come in Salesforce's
   page size, up to 2,000 users; `pageSize` is not used. A list of changes uses `SystemModstamp` at whole seconds, and
   Salesforce documents that this time does not change for every field change, so such a list may miss a change.
 - Companies (accounts): list, get, create, update and delete. Name, website and domain, industry, description,
   employees, annual revenue, parent company, owner, phone and fax, and the billing and shipping addresses are read
   and written. Every other field of the account, standard or custom, is in `customFields`. Salesforce keeps one work
-  number, one fax number, one billing address and one shipping address on an account, so a write with more, or with
-  another kind, is refused. A deleted account goes to the Recycle Bin.
+  number, one fax number, one billing address and one shipping address on an account, so a write with more, or with a
+  phone of another kind, is refused. An address of another kind goes to the first of the two places that is free. A deleted account goes to the Recycle Bin.
   Search finds accounts by exact name, and by domain: the accounts whose website has that domain, with or without
   `www.`, in any case. Search reads the records directly, so a change is found at once.
 - Contacts: list, get, create, update and delete. First and last name, title, company (the contact's account), owner,
   birthday, email, phones and the mailing and other addresses are read and written; the full name is read only, and
   a last name is required to create one. Every other field of the contact, standard or custom, is in
   `customFields`. Salesforce keeps one email address, one number of each kind (work, mobile, home, other and fax),
-  one mailing address and one other address on a contact, so a write with more, or with another kind, is refused.
+  one mailing address and one other address on a contact, so a write with more, or with a phone of another kind, is
+  refused. An address of another kind goes to the first of the two places that is free.
   The email address is read with the kind `other`. A deleted contact goes to the Recycle Bin. Search finds
   contacts by exact email address, in any case, but not by phone yet.
 - Leads: list, get, create, update and delete. First and last name, title, company name, website, lead source, lead
   status, owner, email, phones and the address are read and written; the full name and whether the lead was converted
   (with the company, contact and deal it became) are read only. A last name and a company name are required to create
   one. A lead owned by a queue has no owner; the queue's id is in the custom field `owner_queue`. Salesforce keeps one
-  email address, one work, one mobile and one fax number, and one address on a lead, so a write with more, or with
-  another kind, is refused. The email address and the address are read with the kind `other`. The date of a
+  email address, one work, one mobile and one fax number, and one address on a lead, so a write with more, or with a
+  phone of another kind, is refused. The address may be of any kind. The email address and the address are read with the kind `other`. The date of a
   conversion is in `customFields`. A deleted lead goes to the Recycle Bin. Search finds leads
   by exact email address. Conversion is not available yet.
 - Deals: list, get, create, update and delete, from opportunities. Name, amount, probability, close date, company (the
@@ -159,7 +162,7 @@ a limit is used up reads as `quota_exhausted`.
   follows its stage and is read only. Its contacts are its contact roles, the primary contact first; writing the list
   adds and removes roles to match it and makes the first contact primary, in one call that changes everything or
   nothing. At most 200 contacts can be added, and 200 removed, in one write. A name and a close date are required to
-  create one; a deal created with no stage starts in the first open stage. The amount of an opportunity with products is
+  create one; the probability cannot be cleared, because an emptied one becomes that of the stage. A deal created with no stage starts in the first open stage. The amount of an opportunity with products is
   the total of its products, so a write to it is refused. Every other field of the opportunity, standard or custom, is
   in `customFields`. A deleted deal goes to the Recycle Bin. Search finds deals by
   exact name.
@@ -196,36 +199,25 @@ a limit is used up reads as `quota_exhausted`.
 - Pipelines: list and get. Salesforce sets the stages a deal can use per sales process; this connector does not read
   sales processes yet, so it gives one pipeline, `default`, named "Opportunity stages", with every active stage in
   order. Each stage's id is its API name.
+- Duplicates: a new org refuses a contact, lead or account that is like one it has. The write returns `duplicate`.
 - Field definitions: from Salesforce's describe of each object, standard and custom fields alike. A field type
-  Gimble has no type for (such as a compound address) is listed as `unsupported`.
+  Gimble has no type for (such as a compound address) is listed as `unsupported`. A picklist that is not restricted can
+  hold a value that is not among its options: such a value is not read.
 - Settings: the org's default time zone.
 - Amounts, on accounts, opportunities and in custom fields: an amount with no currency is written in the currency
   of the record. In an org with several currencies, an amount with a currency sets the record to that currency, and
   Salesforce converts the record's other amounts to it, so all the amounts of one write must name the same currency.
   In an org with one currency, an amount in any other currency is refused.
 
-## Not yet checked against a Salesforce org
+## Checked against a Salesforce org
 
-These are taken from the documentation and wait for the live tests:
+The live tests pass against a Developer Edition org with one currency. Not checked, because that org does not have them:
 
-- The currency of an org with a single currency, which is why settings do not include a currency yet.
 - The login host of sandboxes, and whether a refresh token is rotated.
-- How many decimals a percent field keeps, and how long a list of fields may grow before Salesforce refuses a request.
-- That an opportunity holds the API name of its stage, and how an opportunity with no contact roles, or with many,
-  comes back.
-- That one call can create an opportunity and its contact roles together, the roles naming the new opportunity.
-- That a task holds the API name of its status, and that the filter that leaves out calls keeps tasks with no subtype.
-- Tasks shared with several people, and recurring tasks.
-- That the call fields are there in an org without Salesforce CRM Call Center, and that a call logged in Salesforce
-  holds its date.
-- That an event takes its date, time and length from its start and end alone, and what time of day the start of an
-  all-day event holds. Group events and event series.
-- Whether an org keeps its notes as `Note` records or as the newer enhanced notes (`ContentNote`), which this
-  connector does not read.
-- How the address fields of an email separate several addresses, and how an email's recipients come back through
-  `EmailMessageRelation`. That an email logged with the status Sent sends nothing, and that its custom fields can be
-  updated.
-- That the list of deleted records accepts an end time inside the coming minute, and that the Recycle Bin keeps the
-  record a merged record went into.
+- Orgs with several currencies, person accounts, sales processes, and Shared Activities (tasks and meetings with several
+  people).
+- Recurring tasks, event series, and meetings made for a group.
+- Enhanced notes (`ContentNote`), which this connector does not read.
+- That the Recycle Bin keeps the record a merged record went into.
 
 Home page: https://bluerival.com/oss/gimble/salesforce

@@ -35,6 +35,18 @@ function referenceOf(value: JsonValue, definition: FieldDefinition) {
   return id === undefined ? undefined : { id, ...(objectType === undefined ? {} : { objectType }) };
 }
 
+/**
+ * A value of a field with options, without those that are no option. The vendor keeps such a value in a field that is
+ * not restricted, and in some of its own, such as `ValidatedFromAddress` of an email.
+ */
+function listed({ options = [] }: FieldDefinition, value: CustomFieldValue): CustomFieldValue | undefined {
+  const isOption = (key: string) => options.some((option) => option.key === key);
+  if (value.type === 'enum') return isOption(value.value) ? value : undefined;
+  if (value.type !== 'multi_enum') return value;
+  const kept = value.value.filter(isOption);
+  return kept.length > 0 ? { ...value, value: kept } : undefined;
+}
+
 /** The value in the shape of a custom field value, which the parse below checks. */
 function candidate(definition: FieldDefinition, value: JsonValue, currency: CurrencyCode | undefined) {
   const { type } = definition;
@@ -58,7 +70,8 @@ function candidate(definition: FieldDefinition, value: JsonValue, currency: Curr
 }
 
 /**
- * The custom field value of a Salesforce value, or undefined when it is empty or does not fit the field's type.
+ * The custom field value of a Salesforce value, or undefined when it is empty, does not fit the field's type, or is no
+ * option of it.
  * `currency` is the currency of the record's amounts.
  */
 export function readValue(
@@ -68,7 +81,7 @@ export function readValue(
 ): CustomFieldValue | undefined {
   if (value === null || value === undefined || value === '') return undefined;
   const parsed = Value.safeParse(candidate(definition, value, currency));
-  return parsed.success ? parsed.data : undefined;
+  return parsed.success ? listed(definition, parsed.data) : undefined;
 }
 
 export type Written =

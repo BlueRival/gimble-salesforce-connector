@@ -93,12 +93,26 @@ function addressFields(prefix: string, address: Partial<Address>): JsonObject {
   return Object.fromEntries(addressParts.map((part, index) => [`${prefix}${part}`, all[index] ?? null]));
 }
 
+/** The addresses by the place that keeps each. One of a kind without a place goes to the first free one. */
+function placesOf(addresses: readonly Address[], kinds: readonly string[]) {
+  const free = kinds.filter((kind) => addresses.every((address) => address.kind !== kind));
+  const other = addresses.filter(({ kind }) => !kinds.includes(kind));
+  const kept = addresses.filter(({ kind }) => kinds.includes(kind)).map((address) => [address.kind, address] as const);
+  const moved = other.map((address, index) => [free[index] ?? '', address] as const);
+  const all = new Map<string, Address>([...kept, ...moved]);
+  return all.size === addresses.length && !all.has('') ? all : undefined;
+}
+
+const tooMany = (kinds: readonly string[], noun: string) =>
+  `This CRM keeps these addresses on ${noun}: ${kinds.join(', ')}. ` +
+  `Give at most ${String(kinds.length)}, each of a different kind.`;
+
 /** The address fields to send. Every kind the list leaves out is emptied. */
 export function addressesSent(addresses: readonly Address[] | undefined, points: Points, view: View): Part {
   if (addresses === undefined) return { ok: true, value: {} };
   const kinds = Object.keys(points.addresses);
-  const found = oneOfEach(addresses, kinds);
-  if (found === undefined) return invalid('addresses', oneEach('address', kinds, points.noun));
+  const found = placesOf(addresses, kinds);
+  if (found === undefined) return invalid('addresses', tooMany(kinds, points.noun));
   const fields = Object.entries(points.addresses).flatMap(([kind, prefix]) =>
     Object.entries(addressFields(prefix, found.get(kind) ?? {})),
   );

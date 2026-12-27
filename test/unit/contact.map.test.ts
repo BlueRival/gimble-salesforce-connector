@@ -162,14 +162,23 @@ describe('contactSent', () => {
     expect(twice).toMatchObject({ ok: false, error: { issues: [{ path: 'phones' }] } });
   });
 
-  it('sends the mailing and the other address, and refuses a billing address', () => {
+  it('sends the mailing and the other address, and one of another kind to the first free place', () => {
     const got = sent({ addresses: [{ kind: 'other', line1: '2 Side Road', city: 'Shelbyville' }] });
     expect(got).toMatchObject({
       ok: true,
       value: { MailingStreet: null, MailingCity: null, OtherStreet: '2 Side Road', OtherCity: 'Shelbyville' },
     });
-    const billing = sent({ addresses: [{ kind: 'billing', city: 'A' }] });
-    expect(billing).toMatchObject({ ok: false, error: { issues: [{ path: 'addresses' }] } });
+    const billing = { kind: 'billing', city: 'A' };
+    expect(sent({ addresses: [billing] })).toMatchObject({ ok: true, value: { MailingCity: 'A', OtherCity: null } });
+    const both = sent({ addresses: [billing, { kind: 'mailing', city: 'B' }] });
+    expect(both).toMatchObject({ ok: true, value: { MailingCity: 'B', OtherCity: 'A' } });
+  });
+
+  it('refuses more addresses than a contact has places for, and two of one kind', () => {
+    const refused = { ok: false, error: { issues: [{ path: 'addresses' }] } };
+    const [billing, mailing, other] = ['billing', 'mailing', 'other'].map((kind) => ({ kind, city: 'A' }));
+    expect(sent({ addresses: [billing, mailing, other] })).toMatchObject(refused);
+    expect(sent({ addresses: [mailing, mailing] })).toMatchObject(refused);
   });
 
   it('empties the fields behind each unified field to clear', () => {

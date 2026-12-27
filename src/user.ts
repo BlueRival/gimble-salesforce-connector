@@ -14,12 +14,17 @@ import { queryPage, read } from './query.js';
 import { emailMatch, searchBy } from './search.js';
 import { SalesforceUser, userColumns } from './vendor/user.js';
 
+/**
+ * The users of an account that are not users of the CRM: the accounts of the system, and those with Chatter only. None
+ * can own every kind of record. Seen in an account: a deal or a meeting given to one is refused.
+ */
+const notOfTheCrm = "UserType NOT IN ('AutomatedProcess', 'CloudIntegrationUser', 'CsnOnly')";
+
 function soqlOf(query: ListQuery, condition?: string): string {
   const active = query.includeArchived === true ? [] : ['IsActive = true'];
   const since = query.modifiedSince === undefined ? [] : [`SystemModstamp >= ${soqlTime(query.modifiedSince)}`];
-  const filters = [...active, ...since, ...(condition === undefined ? [] : [condition])];
-  const where = filters.length === 0 ? '' : ` WHERE ${filters.join(' AND ')}`;
-  return `SELECT ${userColumns.join(', ')} FROM User${where} ORDER BY Id`;
+  const filters = [notOfTheCrm, ...active, ...since, ...(condition === undefined ? [] : [condition])];
+  return `SELECT ${userColumns.join(', ')} FROM User WHERE ${filters.join(' AND ')} ORDER BY Id`;
 }
 
 function list(ctx: CallContext, query: ListQuery): Promise<Outcome<Page<User>>> {

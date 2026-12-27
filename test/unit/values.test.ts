@@ -14,6 +14,8 @@ const define = (type: string, rest: object = {}) =>
     ...rest,
   });
 
+const tiers = { options: ['Gold', 'Silver'].map((key) => ({ key, label: key, active: true })) };
+
 describe('readValue', () => {
   it('reads numbers as decimals, and an amount in the currency it is given', () => {
     expect(readValue(define('number'), 12.5, undefined)).toEqual({ type: 'number', value: '12.5' });
@@ -26,10 +28,20 @@ describe('readValue', () => {
   });
 
   it('splits a multi-select picklist on semicolons', () => {
-    expect(readValue(define('multi_enum'), 'Gold;Silver', undefined)).toEqual({
+    expect(readValue(define('multi_enum', tiers), 'Gold;Silver', undefined)).toEqual({
       type: 'multi_enum',
       value: ['Gold', 'Silver'],
     });
+  });
+
+  it('leaves out a value that is no option of its field, which the vendor may keep', () => {
+    expect(readValue(define('enum', tiers), 'Gold', undefined)).toEqual({ type: 'enum', value: 'Gold' });
+    expect(readValue(define('enum', tiers), 'Bronze', undefined)).toBeUndefined();
+    expect(readValue(define('multi_enum', tiers), 'Bronze;Silver', undefined)).toEqual({
+      type: 'multi_enum',
+      value: ['Silver'],
+    });
+    expect(readValue(define('multi_enum', tiers), 'Bronze', undefined)).toBeUndefined();
   });
 
   it('reads a dateTime with an offset without a colon as an instant, and a date as it is', () => {

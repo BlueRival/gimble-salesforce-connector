@@ -4,6 +4,8 @@ import { users } from '../../src/user.js';
 import { callContext, fakeHttp, instanceUrl } from './http.js';
 
 const columns = 'Id, Name, FirstName, LastName, Email, IsActive, TimeZoneSidKey, CreatedDate, SystemModstamp';
+/** Leaves out the accounts of the system and those with Chatter only. */
+const people = "UserType NOT IN ('AutomatedProcess', 'CloudIntegrationUser', 'CsnOnly')";
 const person = (id: string, active: boolean) => ({
   attributes: { type: 'User', url: `/services/data/v67.0/sobjects/User/${id}` },
   Id: id,
@@ -51,8 +53,8 @@ describe('users', () => {
     await users.list?.(callContext(http), { includeArchived: true });
     expect(sent[0]?.url).toBe(`${instanceUrl}/services/data/v67.0/query`);
     expect(sent.map((request) => request.query?.['q'])).toEqual([
-      `SELECT ${columns} FROM User WHERE IsActive = true ORDER BY Id`,
-      `SELECT ${columns} FROM User ORDER BY Id`,
+      `SELECT ${columns} FROM User WHERE ${people} AND IsActive = true ORDER BY Id`,
+      `SELECT ${columns} FROM User WHERE ${people} ORDER BY Id`,
     ]);
   });
 
@@ -60,7 +62,8 @@ describe('users', () => {
     const { http, sent } = fakeHttp([page()]);
     await users.list?.(callContext(http), { modifiedSince: Instant.parse('2026-01-02T03:04:05.678Z') });
     expect(sent[0]?.query?.['q']).toBe(
-      `SELECT ${columns} FROM User WHERE IsActive = true AND SystemModstamp >= 2026-01-02T03:04:05Z ORDER BY Id`,
+      `SELECT ${columns} FROM User WHERE ${people} AND IsActive = true AND ` +
+        `SystemModstamp >= 2026-01-02T03:04:05Z ORDER BY Id`,
     );
   });
 

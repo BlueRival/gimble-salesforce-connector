@@ -67,6 +67,7 @@ export const messages = {
   403: 'The user does not have permission for this. Ask an administrator of the CRM to grant it.',
   404: 'The CRM has no such record.',
   400: 'The CRM refused the input.',
+  duplicate: 'The CRM already has a record like this one. Find that one, or send other values.',
   conflict: 'The record changed in the CRM since it was read. Read it again, then retry.',
   plan: 'This CRM account does not include API access.',
   limit: 'This CRM account has used up its API calls for now. Try again later.',
@@ -124,12 +125,20 @@ const simple: Readonly<Record<number, readonly [Code, string]>> = {
   412: ['conflict', messages.conflict],
 };
 
+/** What the codes of a 400 mean that are no plain refusal of the input. */
+const refused: Readonly<Record<string, readonly [Code, string]>> = {
+  invalid_grant: ['auth_required', messages[401]],
+  // A duplicate rule of the org, and a field that takes each value once.
+  DUPLICATES_DETECTED: ['duplicate', messages.duplicate],
+  DUPLICATE_VALUE: ['duplicate', messages.duplicate],
+};
+
 function failed(status: number, vendor: Vendor): Classification {
   if (status === 403) return forbidden(vendor);
-  if (status === 400 && vendor.code === 'invalid_grant') return error('auth_required', messages[401], vendor);
   if (status === 503) return { kind: 'retry', reason: 'unavailable', diagnostic: diagnostic(vendor) };
   if (status >= 500) return error('unavailable', messages.down, vendor);
-  const [code, message] = simple[status] ?? ['rejected', messages.rejected];
+  const [code, message] = (status === 400 ? refused[vendor.code ?? ''] : undefined) ??
+    simple[status] ?? ['rejected', messages.rejected];
   return error(code, message, vendor);
 }
 
