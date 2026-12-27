@@ -22,6 +22,8 @@ const definitions = [
   define('TextBody', 'textarea', { unifiedField: 'body' }),
   define('HtmlBody', 'textarea', { unifiedField: 'bodyHtml' }),
   define('FromAddress', 'email', { unifiedField: 'from' }),
+  define('ToAddress', 'text', { unifiedField: 'to' }),
+  define('CcAddress', 'text', { unifiedField: 'cc' }),
   define('MessageDate', 'datetime', { unifiedField: 'at' }),
   define('Incoming', 'boolean', { unifiedField: 'direction' }),
   define('RelatedToId', 'reference', { unifiedField: 'links' }),
@@ -73,6 +75,29 @@ describe('emailOf', () => {
     const read = emailOf(email({ Incoming: true, RelatedTo: { Type: 'Opportunity' } }), view);
     expect(read.direction).toBe('inbound');
     expect(read.links).toEqual([{ objectType: 'deal', id: account }]);
+  });
+
+  it('reads the recipients, and the contacts and leads the email involves, each once', () => {
+    const relation = (RelationObjectType: string | null, RelationId: string | null) => ({
+      RelationId,
+      RelationObjectType,
+    });
+    const records = [
+      relation('User', '005000000000001AAA'),
+      relation('Contact', '003000000000001AAA'),
+      relation('Lead', '00Q000000000001AAA'),
+      relation('Contact', '003000000000001AAA'),
+      relation(null, null),
+    ];
+    const addresses = { ToAddress: 'ada@example.org; ben@example.org', CcAddress: 'cora@example.org' };
+    const read = emailOf(email({ ...addresses, EmailMessageRelations: { records } }), view);
+    expect([read.to, read.cc]).toEqual([['ada@example.org', 'ben@example.org'], ['cora@example.org']]);
+    expect(read.links).toEqual([
+      { objectType: 'company', id: account },
+      { objectType: 'contact', id: '003000000000001AAA' },
+      { objectType: 'lead', id: '00Q000000000001AAA' },
+    ]);
+    expect(emailOf(email({ EmailMessageRelations: null }), view).links).toHaveLength(1);
   });
 
   it('takes the time it was created when the email has no date', () => {
@@ -142,13 +167,24 @@ describe('emailSent', () => {
     expect(sent).toMatchObject({ ok: true, value: { Status: '3' } });
   });
 
-  it('refuses more than one link, or a link to a record that cannot hold an email', () => {
+  it('sends the recipients separated by semicolons, as the vendor keeps them, and leaves out an empty list', () => {
+    const changes = LoggedEmailUpdate.parse({ to: ['ada@example.org', 'ben@example.org'], cc: [] });
+    expect(emailSent(changes, view)).toEqual({
+      ok: true,
+      value: { ToAddress: 'ada@example.org; ben@example.org', Status: '3' },
+    });
+  });
+
+  it('leaves the contacts and leads to their relations, and refuses a company with a deal, or another record', () => {
     const two = [
       { objectType: 'company', id: account },
       { objectType: 'deal', id: '006000000000001AAA' },
     ];
     expect(created({ links: two })).toMatchObject({ ok: false, error: { issues: [{ path: 'links' }] } });
+    const note = [{ objectType: 'note', id: '002000000000001AAA' }];
+    expect(created({ links: note })).toMatchObject({ ok: false, error: { issues: [{ path: 'links' }] } });
     const contact = [{ objectType: 'contact', id: '003000000000001AAA' }];
-    expect(created({ links: contact })).toMatchObject({ ok: false, error: { issues: [{ path: 'links' }] } });
+    expect(created({ links: contact })).toMatchObject({ ok: true, value: { Status: '3' } });
+    expect(created({ links: contact })).not.toHaveProperty('value.RelatedToId');
   });
 });

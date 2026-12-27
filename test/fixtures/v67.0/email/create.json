@@ -8,7 +8,9 @@
     "from": "sam@example.com",
     "at": "2026-01-05T09:58:00.000Z",
     "direction": "outbound",
-    "to": [],
+    "to": [
+      "ada@example.org"
+    ],
     "cc": [],
     "links": [
       {
@@ -68,6 +70,20 @@
                 "type": "Name"
               },
               "Type": "Account"
+            },
+            "EmailMessageRelations": {
+              "totalSize": 1,
+              "done": true,
+              "records": [
+                {
+                  "attributes": {
+                    "type": "EmailMessageRelation",
+                    "url": "/services/data/v67.0/sobjects/EmailMessageRelation/0CZ000000000001AAA"
+                  },
+                  "RelationId": null,
+                  "RelationObjectType": null
+                }
+              ]
             }
           }
         ]

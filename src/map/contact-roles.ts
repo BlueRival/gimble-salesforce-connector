@@ -7,21 +7,19 @@
 // resources_composite_sobjects_collections_delete.htm (POST and PATCH composite/sobjects with allOrNone and records,
 // each with attributes.type, the update with the id; DELETE composite/sobjects?ids=...&allOrNone=true; up to 200
 // records or ids each)
-import type { JsonObject } from '@gimble/server';
 import type { Outcome } from '@gimble/server/connector';
 import { z } from 'zod';
 import { restPath } from '../api.js';
-import type { Subrequest } from '../composite.js';
+import { collectionLimit, creating, type Subrequest } from '../composite.js';
 import { invalid } from './record.js';
 
 /** One contact role of a deal. */
 export const RoleRow = z.looseObject({ Id: z.string(), ContactId: z.string(), IsPrimary: z.boolean() });
 export type RoleRow = z.infer<typeof RoleRow>;
 
-/** The most records one sObject Collections call takes. */
-const collectionLimit = 200;
 const collection = restPath('composite/sobjects');
-const attributes = { type: 'OpportunityContactRole' };
+const role = 'OpportunityContactRole';
+const attributes = { type: role };
 
 /** The roles to remove, the flags to change, and the contacts to add. */
 function planOf(existing: readonly RoleRow[], wanted: readonly string[]) {
@@ -42,9 +40,6 @@ function planOf(existing: readonly RoleRow[], wanted: readonly string[]) {
 
 type Plan = ReturnType<typeof planOf>;
 
-/** The body of a create or an update of a collection: all records or none. */
-const records = (rows: readonly JsonObject[]): JsonObject => ({ allOrNone: true, records: rows });
-
 const removing = ({ removed }: Plan): Subrequest => ({
   method: 'DELETE',
   url: `${collection}?ids=${removed.join(',')}&allOrNone=true`,
@@ -55,17 +50,15 @@ const flagging = ({ flags }: Plan): Subrequest => ({
   method: 'PATCH',
   url: collection,
   referenceId: 'flaggedRoles',
-  body: records(flags.map(({ id, primary }) => ({ attributes, id, IsPrimary: primary }))),
+  body: { allOrNone: true, records: flags.map(({ id, primary }) => ({ attributes, id, IsPrimary: primary })) },
 });
 
-const adding = ({ added, primary }: Plan, deal: string): Subrequest => ({
-  method: 'POST',
-  url: collection,
-  referenceId: 'addedRoles',
-  body: records(
-    added.map((contact) => ({ attributes, OpportunityId: deal, ContactId: contact, IsPrimary: contact === primary })),
-  ),
-});
+const adding = ({ added, primary }: Plan, deal: string): Subrequest =>
+  creating(
+    role,
+    'addedRoles',
+    added.map((contact) => ({ OpportunityId: deal, ContactId: contact, IsPrimary: contact === primary })),
+  );
 
 /**
  * The subrequests that make the roles of a deal match `wanted`, the first contact primary: remove the roles of the

@@ -1,0 +1,198 @@
+{
+  "source": "sandbox 2026-12-27",
+  "operation": "create",
+  "input": {
+    "subject": "Your quote",
+    "body": "The quote is attached.",
+    "bodyHtml": "<p>The quote is attached.</p>",
+    "from": "sam@example.com",
+    "at": "2026-01-05T09:58:00.000Z",
+    "direction": "outbound",
+    "to": [
+      "ada@example.org"
+    ],
+    "cc": [
+      "ben@example.org"
+    ],
+    "links": [
+      {
+        "objectType": "company",
+        "id": "001000000000001AAA"
+      },
+      {
+        "objectType": "contact",
+        "id": "003000000000001AAA"
+      },
+      {
+        "objectType": "lead",
+        "id": "00Q000000000001AAA"
+      }
+    ],
+    "customFields": {
+      "IsExternallyVisible": {
+        "type": "boolean",
+        "value": true
+      }
+    }
+  },
+  "request": {
+    "method": "POST",
+    "url": "https://example-co.my.salesforce.com/services/data/v67.0/composite",
+    "body": {
+      "allOrNone": true,
+      "collateSubrequests": false,
+      "compositeRequest": [
+        {
+          "method": "POST",
+          "url": "/services/data/v67.0/sobjects/EmailMessage",
+          "referenceId": "record",
+          "body": {
+            "Subject": "Your quote",
+            "TextBody": "The quote is attached.",
+            "HtmlBody": "<p>The quote is attached.</p>",
+            "FromAddress": "sam@example.com",
+            "ToAddress": "ada@example.org",
+            "CcAddress": "ben@example.org",
+            "MessageDate": "2026-01-05T09:58:00.000Z",
+            "Incoming": false,
+            "RelatedToId": "001000000000001AAA",
+            "IsExternallyVisible": true,
+            "Status": "3"
+          }
+        },
+        {
+          "method": "POST",
+          "url": "/services/data/v67.0/composite/sobjects",
+          "referenceId": "people",
+          "body": {
+            "allOrNone": true,
+            "records": [
+              {
+                "attributes": {
+                  "type": "EmailMessageRelation"
+                },
+                "EmailMessageId": "@{record.id}",
+                "RelationId": "003000000000001AAA",
+                "RelationType": "OtherAddress"
+              },
+              {
+                "attributes": {
+                  "type": "EmailMessageRelation"
+                },
+                "EmailMessageId": "@{record.id}",
+                "RelationId": "00Q000000000001AAA",
+                "RelationType": "OtherAddress"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "responses": [
+    {
+      "status": 200,
+      "body": {
+        "compositeResponse": [
+          {
+            "body": {
+              "id": "02s000000000011AAA",
+              "success": true,
+              "errors": []
+            },
+            "httpHeaders": {},
+            "httpStatusCode": 201,
+            "referenceId": "record"
+          },
+          {
+            "body": [
+              {
+                "id": "0CZ000000000002AAA",
+                "success": true,
+                "errors": []
+              },
+              {
+                "id": "0CZ000000000003AAA",
+                "success": true,
+                "errors": []
+              }
+            ],
+            "httpHeaders": {},
+            "httpStatusCode": 200,
+            "referenceId": "people"
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "totalSize": 1,
+        "done": true,
+        "records": [
+          {
+            "attributes": {
+              "type": "EmailMessage",
+              "url": "/services/data/v67.0/sobjects/EmailMessage/02s000000000011AAA"
+            },
+            "Id": "02s000000000011AAA",
+            "IsDeleted": false,
+            "Subject": "Your quote",
+            "TextBody": "The quote is attached.",
+            "HtmlBody": "<p>The quote is attached.</p>",
+            "FromAddress": "sam@example.com",
+            "FromName": "Sam Rivera",
+            "ToAddress": "ada@example.org",
+            "CcAddress": "ben@example.org",
+            "MessageDate": "2026-01-05T09:58:00.000+0000",
+            "Incoming": false,
+            "Status": "3",
+            "RelatedToId": "001000000000001AAA",
+            "IsExternallyVisible": true,
+            "CreatedDate": "2026-01-05T10:00:00.000+0000",
+            "SystemModstamp": "2026-02-10T12:30:00.000+0000",
+            "RelatedTo": {
+              "attributes": {
+                "type": "Name"
+              },
+              "Type": "Account"
+            },
+            "EmailMessageRelations": {
+              "totalSize": 3,
+              "done": true,
+              "records": [
+                {
+                  "attributes": {
+                    "type": "EmailMessageRelation",
+                    "url": "/services/data/v67.0/sobjects/EmailMessageRelation/0CZ000000000001AAA"
+                  },
+                  "RelationId": null,
+                  "RelationObjectType": null
+                },
+                {
+                  "attributes": {
+                    "type": "EmailMessageRelation",
+                    "url": "/services/data/v67.0/sobjects/EmailMessageRelation/0CZ000000000002AAA"
+                  },
+                  "RelationId": "003000000000001AAA",
+                  "RelationObjectType": "Contact"
+                },
+                {
+                  "attributes": {
+                    "type": "EmailMessageRelation",
+                    "url": "/services/data/v67.0/sobjects/EmailMessageRelation/0CZ000000000003AAA"
+                  },
+                  "RelationId": "00Q000000000001AAA",
+                  "RelationObjectType": "Lead"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "ok": true
+  }
+}

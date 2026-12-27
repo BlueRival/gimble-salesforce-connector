@@ -1,7 +1,7 @@
 import type { LoggedEmail, LoggedEmailCreate, LoggedEmailUpdate } from '@gimble/server';
 import type { FeatureOf, ObjectHandler } from '@gimble/server/connector';
 import { deletedWindowDays, unreadable } from './features.js';
-import { draftStatus, emailChanged, emailColumns, emailOf, emailSent } from './map/email.js';
+import { draftStatus, emailChanged, emailColumns, emailOf, emailSent, peopleWrites } from './map/email.js';
 import { recordHandlers } from './records.js';
 
 const kind = {
@@ -20,7 +20,10 @@ const changing = recordHandlers<LoggedEmail, LoggedEmailUpdate>({ ...kind, sent:
 export const emails: ObjectHandler<LoggedEmail, LoggedEmailCreate, LoggedEmailUpdate> = {
   list: handlers.list,
   get: (ctx, id, { fields }) => handlers.get(ctx, id, fields),
-  create: (ctx, input) => handlers.create(ctx, input),
+  create: async (ctx, input) => {
+    const people = peopleWrites(input.links);
+    return people.ok ? handlers.create(ctx, input, people.value) : people;
+  },
   update: (ctx, id, edit) => changing.update(ctx, id, { changes: edit.changes, clear: [] }),
   delete: (ctx, id) => handlers.remove(ctx, id),
   listDeleted: handlers.listDeleted,
@@ -31,8 +34,8 @@ const none = 0;
 const one = 1;
 
 /**
- * What emails support. An email is about one company or deal, given when it is logged. Its recipients are not read
- * or written, and it has no owner.
+ * What emails support. An email is about one company or deal and involves any number of contacts and leads, given when
+ * it is logged. It has no owner.
  */
 export const emailFeatures: FeatureOf<'email'> = {
   modifiedSince: 'best_effort',
@@ -44,8 +47,6 @@ export const emailFeatures: FeatureOf<'email'> = {
   maxLinks: {
     company: one,
     deal: one,
-    contact: none,
-    lead: none,
     user: none,
     pipeline: none,
     task: none,
@@ -62,8 +63,8 @@ export const emailFeatures: FeatureOf<'email'> = {
     at: { ...createOnly, requiredOnCreate: true },
     direction: createOnly,
     from: createOnly,
-    to: unreadable,
-    cc: unreadable,
+    to: createOnly,
+    cc: createOnly,
     links: { ...createOnly, requiredOnCreate: true },
   },
 };
