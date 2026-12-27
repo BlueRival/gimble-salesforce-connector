@@ -57,6 +57,12 @@ describe('definitionOf', () => {
     expect(definitionOf('company', field({ type: 'textarea', length: 0 }), {})).not.toHaveProperty('maxLength');
   });
 
+  it('marks a text field that holds HTML, and no other', () => {
+    expect(definitionOf('company', field({ type: 'textarea', htmlFormatted: true }), {}).html).toBe(true);
+    expect(definitionOf('company', field({ type: 'textarea', htmlFormatted: false }), {})).not.toHaveProperty('html');
+    expect(definitionOf('company', field({ type: 'string', htmlFormatted: true }), {})).not.toHaveProperty('html');
+  });
+
   it('gives a number field its scale as decimals, and a text field none', () => {
     expect(definitionOf('company', field({ type: 'currency', scale: 2 }), {}).decimals).toBe(2);
     expect(definitionOf('company', field({ type: 'int', scale: 0 }), {}).decimals).toBe(0);

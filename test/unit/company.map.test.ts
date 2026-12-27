@@ -35,6 +35,7 @@ const definitions = [
     options: ['Gold', 'Silver'].map((key) => ({ key, label: key, active: true })),
   }),
   define('Budget__c', 'money', { custom: true }),
+  define('Vip__c', 'boolean', { custom: true }),
 ];
 const usd = TenantSettings.parse({ defaultCurrency: 'USD' });
 const view = { definitions, settings: usd };
@@ -190,6 +191,11 @@ describe('accountSent', () => {
     expect(got).toMatchObject({ ok: false, error: { issues: [{ path: 'addresses' }] } });
     const custom = sent({ customFields: { Gone__c: { type: 'text', value: 'x' } } });
     expect(custom).toMatchObject({ ok: false, error: { issues: [{ path: 'customFields.Gone__c' }] } });
+  });
+
+  it('unchecks a checkbox that is cleared, which Salesforce never keeps empty', () => {
+    const customFields = { Vip__c: { type: 'clear' }, Budget__c: { type: 'clear' } };
+    expect(sent({ customFields })).toEqual({ ok: true, value: { Vip__c: false, Budget__c: null } });
   });
 
   it('empties the fields behind each unified field to clear, of those this org has', () => {

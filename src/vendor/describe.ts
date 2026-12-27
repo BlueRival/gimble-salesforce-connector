@@ -21,6 +21,8 @@ export const DescribedField = z.looseObject({
   length: z.number().int().nullish(),
   /** The digits after the decimal point of a number. */
   scale: z.number().int().nullish(),
+  /** True for a field that holds HTML. */
+  htmlFormatted: z.boolean().nullish(),
   referenceTo: z.array(z.string()).nullish(),
   picklistValues: z.array(PicklistEntry).nullish(),
   inlineHelpText: z.string().nullish(),

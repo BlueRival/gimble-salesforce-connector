@@ -207,6 +207,9 @@ a limit is used up reads as `quota_exhausted`.
 - Field definitions: from Salesforce's describe of each object, standard and custom fields alike. A field type
   Gimble has no type for (such as a compound address) is listed as `unsupported`. A picklist that is not restricted can
   hold a value that is not among its options: such a value is not read.
+- Custom rich text fields: Salesforce keeps the text as HTML. The value is that text without the tags, and a write
+  replaces the HTML, formatting included.
+- Custom checkboxes: Salesforce never keeps one empty, so clearing it unchecks it.
 - Settings: the org's default time zone and its currency, which is the corporate one in an org with several.
 - Amounts, on accounts, opportunities and in custom fields: an amount with no currency is written in the currency
   of the record. In an org with several currencies, an amount with a currency sets the record to that currency, and
@@ -220,7 +223,7 @@ The live tests pass against a Developer Edition org with one currency. Not check
 - The login host of sandboxes, and whether a refresh token is rotated.
 - Orgs with several currencies, person accounts, sales processes, and Shared Activities (tasks and meetings with several
   people).
-- Recurring tasks, event series, and meetings made for a group.
+- Event series, and meetings made for a group.
 - Enhanced notes (`ContentNote`), which this connector does not read.
 - That the Recycle Bin keeps the record a merged record went into.
 
