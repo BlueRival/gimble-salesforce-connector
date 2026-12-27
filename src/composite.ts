@@ -5,9 +5,11 @@
 // id an earlier one made as @{referenceId.id}; it answers compositeResponse, one result per subrequest, in order)
 // https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/resources_composite_allornone.htm (with
 // allOrNone the whole call is rolled back when one subrequest fails)
-// https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/
-// resources_composite_sobjects_collections_create.htm (POST composite/sobjects with allOrNone and up to 200 records,
-// each with attributes.type)
+// https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/ (the REST API Developer Guide), pages
+// resources_composite_sobjects_collections_create.htm, resources_composite_sobjects_collections_update.htm and
+// resources_composite_sobjects_collections_delete.htm (POST and PATCH composite/sobjects with allOrNone and records,
+// each with attributes.type, the update with the id; DELETE composite/sobjects?ids=...&allOrNone=true; up to 200
+// records or ids each)
 import type { JsonObject } from '@gimble/server';
 import type { CallContext, HttpRequest } from '@gimble/server/connector';
 import { z } from 'zod';
@@ -31,13 +33,25 @@ export const createdId = `@{${recordReference}.id}`;
 /** The most records one sObject Collections call takes. */
 export const collectionLimit = 200;
 
-/** The write that creates several records of one object: all or none. */
-export const creating = (sobject: string, referenceId: string, rows: readonly JsonObject[]): Subrequest => ({
-  method: 'POST',
-  url: restPath('composite/sobjects'),
-  referenceId,
-  body: { allOrNone: true, records: rows.map((row) => ({ attributes: { type: sobject }, ...row })) },
+const collection = restPath('composite/sobjects');
+const all = (sobject: string, rows: readonly JsonObject[]): JsonObject => ({
+  allOrNone: true,
+  records: rows.map((row) => ({ attributes: { type: sobject }, ...row })),
 });
+
+// Each of these is one write of several records, all or none, or no write when there are no records.
+
+/** Creates records of one object. */
+export const creating = (sobject: string, referenceId: string, rows: readonly JsonObject[]): readonly Subrequest[] =>
+  rows.length === 0 ? [] : [{ method: 'POST', url: collection, referenceId, body: all(sobject, rows) }];
+
+/** Changes records of one object, each row with its id. */
+export const changing = (sobject: string, referenceId: string, rows: readonly JsonObject[]): readonly Subrequest[] =>
+  rows.length === 0 ? [] : [{ method: 'PATCH', url: collection, referenceId, body: all(sobject, rows) }];
+
+/** Deletes the records with these ids. */
+export const removing = (referenceId: string, ids: readonly string[]): readonly Subrequest[] =>
+  ids.length === 0 ? [] : [{ method: 'DELETE', url: `${collection}?ids=${ids.join(',')}&allOrNone=true`, referenceId }];
 
 /** One call that sends the subrequests in order, and rolls them all back when one fails. */
 export const compositeRequest = (ctx: CallContext, operation: string, subrequests: readonly Subrequest[]) =>
