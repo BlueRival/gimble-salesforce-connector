@@ -34,7 +34,7 @@ describe('edges', () => {
   });
 
   it('reads settings from an empty answer as no settings', async () => {
-    const { http } = fakeHttp([{ done: true, records: [] }]);
+    const { http } = fakeHttp([{ done: true, records: [] }, { features: {} }]);
     expect(await fields.settings(callContext(http))).toEqual({ ok: true, value: {} });
   });
 

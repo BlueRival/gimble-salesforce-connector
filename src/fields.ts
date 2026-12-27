@@ -3,9 +3,10 @@
 // sobjects/{object}/describe: every field of the object the user can see, in one answer)
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/ (the Object Reference),
 // page sforce_api_objects_organization.htm (TimeZoneSidKey: the default time zone of the org; it names no currency)
-// The currency of an org is not read yet: CurrencyType names the corporate currency, but only in orgs with more than
-// one currency, and what a query of it answers in other orgs is not stated.
-import type { FieldDefinition, ObjectType, Page } from '@gimble/server';
+// https://developer.salesforce.com/docs/atlas.en-us.chatterapi.meta/chatterapi/connect_resources_organization.htm (GET
+// connect/organization: the org and its features). Seen in an org with one currency on 2026-12-27:
+// features.defaultCurrencyIsoCode is its currency, which no object of the org holds.
+import type { ErrorCode, FieldDefinition, ObjectType, Page } from '@gimble/server';
 import { type FieldsContext, type FieldsHandler, type Outcome, TenantSettings } from '@gimble/server/connector';
 import { z } from 'zod';
 import { rest } from './api.js';
@@ -59,6 +60,18 @@ async function describe(
 }
 
 const Organization = z.looseObject({ TimeZoneSidKey: z.string().nullish() });
+const Features = z.looseObject({ features: z.looseObject({ defaultCurrencyIsoCode: z.string().nullish() }) });
+
+/** The errors of an org or a user that cannot read the currency. Every other error may pass, so it is reported. */
+const withoutCurrency: ReadonlySet<ErrorCode> = new Set(['permission_denied', 'plan_restricted', 'not_found']);
+
+/** The currency of the org, or the corporate one when it has several. */
+async function currencyOfOrg(ctx: FieldsContext): Promise<Outcome<string | undefined>> {
+  const request = read(rest(ctx.credentials, 'connect/organization'), 'settings');
+  const got = await ctx.http.json(request, Features, classify);
+  if (got.ok) return { ok: true, value: got.value.value.features.defaultCurrencyIsoCode ?? undefined };
+  return withoutCurrency.has(got.error.code) ? { ok: true, value: undefined } : got;
+}
 
 export const fields: FieldsHandler = {
   list: (ctx, objectType) => {
@@ -69,7 +82,13 @@ export const fields: FieldsHandler = {
     const soql = 'SELECT TimeZoneSidKey FROM Organization';
     const got = await queryFirst(ctx, { operation: 'settings', soql }, Organization);
     if (!got.ok) return got;
+    const currency = await currencyOfOrg(ctx);
+    if (!currency.ok) return currency;
     const timeZone = got.value?.TimeZoneSidKey;
-    return { ok: true, value: TenantSettings.parse(timeZone ? { timeZone } : {}) };
+    const settings = {
+      ...(timeZone ? { timeZone } : {}),
+      ...(currency.value ? { defaultCurrency: currency.value } : {}),
+    };
+    return { ok: true, value: TenantSettings.parse(settings) };
   },
 };
