@@ -9,7 +9,7 @@
     "method": "GET",
     "url": "https://example-co.my.salesforce.com/services/data/v67.0/query",
     "query": {
-      "q": "SELECT Id, IsDeleted, WhoId, WhatId, Subject, Location, IsAllDayEvent, ActivityDateTime, ActivityDate, DurationInMinutes, StartDateTime, EndDateTime, EndDate, Description, OwnerId, ShowAs, EventSubtype, CreatedDate, SystemModstamp, Effort__c, Owner.Type, Who.Type, What.Type FROM Event WHERE SystemModstamp >= 2026-02-01T00:00:00Z ORDER BY Id"
+      "q": "SELECT Id, IsDeleted, WhoId, WhatId, Subject, Location, IsAllDayEvent, ActivityDateTime, ActivityDate, DurationInMinutes, StartDateTime, EndDateTime, EndDate, Description, OwnerId, ShowAs, EventSubtype, CreatedDate, SystemModstamp, Effort__c, Owner.Type, Who.Type, What.Type, (SELECT RelationId, Relation.Type, Relation.Name, Status FROM EventRelations) FROM Event WHERE IsChild = false AND SystemModstamp >= 2026-02-01T00:00:00Z ORDER BY Id"
     }
   },
   "responses": [
@@ -51,7 +51,43 @@
               "Type": "User"
             },
             "Who": null,
-            "What": null
+            "What": null,
+            "EventRelations": {
+              "totalSize": 2,
+              "done": true,
+              "records": [
+                {
+                  "attributes": {
+                    "type": "EventRelation",
+                    "url": "/services/data/v67.0/sobjects/EventRelation/0RE000000000001AAA"
+                  },
+                  "RelationId": "003000000000001AAA",
+                  "Relation": {
+                    "attributes": {
+                      "type": "Name"
+                    },
+                    "Type": "Contact",
+                    "Name": "Ada Example"
+                  },
+                  "Status": "Accepted"
+                },
+                {
+                  "attributes": {
+                    "type": "EventRelation",
+                    "url": "/services/data/v67.0/sobjects/EventRelation/0RE000000000002AAA"
+                  },
+                  "RelationId": "005000000000002AAA",
+                  "Relation": {
+                    "attributes": {
+                      "type": "Name"
+                    },
+                    "Type": "User",
+                    "Name": "Sam Rivera"
+                  },
+                  "Status": "New"
+                }
+              ]
+            }
           }
         ]
       }

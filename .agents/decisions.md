@@ -103,8 +103,16 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     meeting, fills in what the change leaves out (an end not given keeps the meeting's length), and sends the whole
     timing: `IsAllDayEvent`, then `StartDateTime` and `EndDateTime`, or for an all-day meeting `ActivityDate` and
     `DurationInMinutes` of 1440 a day. An all-day start that is not midnight UTC, or an end that is not whole days
-    after it, is `validation_failed`. `bodyHtml` and `attendees` are not declared: attendees are `EventRelation` rows,
-    and whether `IsInvitee` can be queried in an org without Shared Activities is unsettled. Unsettled: group events and
+    after it, is `validation_failed`. `bodyHtml` is not declared.
+    Every query has `IsChild = false`: a user who is invited gets an event of their own, which is the same meeting again.
+    `attendees` are the `EventRelation` rows, read by a subquery: `RelationId` with `Relation.Type` (contact, lead or
+    user; a calendar is left out), `Relation.Name`, and `Status`, where `New` is `none`, `Maybe` is `tentative` and an
+    `Uninvited` row is left out. The email address is not read, because the subquery gives none. A write makes the rows
+    match the list in one composite call with `allOrNone`, as for the contact roles of a deal. An answer that is not given
+    stays. An update cannot set `New` again, so such a person is removed and invited again. The vendor sets every answer
+    to `New` when the time changes, so a write of both sends the answers again. An attendee with no record is
+    `validation_failed`, and the vendor refuses the owner. Without Shared Activities there is no `IsInvitee` column;
+    with it, the rows may also hold the people and records the meeting is about, which is not checked. Unsettled: group events and
     event series.
   - note: `Note`; the newer `ContentNote` is unsettled. `subject` is `Title`, which the vendor requires, `body` is
     `Body`, `ownerId` is `OwnerId` (always a user). `ParentId` is the one link: an account is a company, and a contact,

@@ -181,7 +181,10 @@ a limit is used up reads as `quota_exhausted`.
   end and whether the meeting is all day are read and written. An all-day meeting starts at midnight UTC of its first
   day, ends at midnight UTC after its last day, and must be written that way. A change to the start, the end or
   all day reads the meeting first and keeps what the change leaves out; a new start with no end keeps the length. A
-  meeting links as a task does. Attendees are not read or written yet. Every other field, standard or custom, is in
+  meeting links as a task does. Its attendees are contacts,
+  leads and users, with their answers, at most 200 in one write; a person with only an email address, or the owner of the
+  meeting, is refused. A new time takes every answer back. The copy of a meeting that Salesforce makes for each invited
+  user is left out. Every other field, standard or custom, is in
   `customFields`. A deleted meeting goes to the Recycle Bin.
 - Notes: list, get, create, update and delete, from the classic `Note` object. The title, body and owner are read and
   written; a title is required. A note is on exactly one company, contact, lead or deal, which is set when the note is

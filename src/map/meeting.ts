@@ -8,6 +8,7 @@
 import { type JsonObject, Meeting, type MeetingUpdate } from '@gimble/server';
 import type { Outcome } from '@gimble/server/connector';
 import type { SObject } from '../vendor/sobject.js';
+import { attendeesOf } from './attendees.js';
 import { linksOf, linksSent, ownerOf } from './activity.js';
 import type { UnifiedFields } from './fields.js';
 import {
@@ -88,10 +89,7 @@ function detailsOf(record: SObject) {
   };
 }
 
-/**
- * The unified meeting of an event. A link to a record that has no unified type is left out. The attendees are not
- * read, so the list is empty.
- */
+/** The unified meeting of an event. A link to a record that has no unified type is left out. */
 export function meetingOf(record: SObject, view: View): Meeting {
   return Meeting.parse({
     id: record.Id,
@@ -100,7 +98,7 @@ export function meetingOf(record: SObject, view: View): Meeting {
     customFields: readCustom(record, view),
     ...detailsOf(record),
     links: linksOf(record),
-    attendees: [],
+    attendees: attendeesOf(record),
   });
 }
 

@@ -29,6 +29,48 @@
         "earliestDateAvailable": "2025-12-17T00:00:00.000+0000",
         "latestDateCovered": "2026-01-01T00:00:00.000+0000"
       }
+    },
+    {
+      "status": 200,
+      "body": {
+        "totalSize": 2,
+        "done": true,
+        "records": [
+          {
+            "attributes": {
+              "type": "Event"
+            },
+            "Id": "00U000000000091AAA"
+          },
+          {
+            "attributes": {
+              "type": "Event"
+            },
+            "Id": "00U000000000092AAA"
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "totalSize": 2,
+        "done": true,
+        "records": [
+          {
+            "attributes": {
+              "type": "Event"
+            },
+            "Id": "00U000000000091AAA"
+          },
+          {
+            "attributes": {
+              "type": "Event"
+            },
+            "Id": "00U000000000092AAA"
+          }
+        ]
+      }
     }
   ],
   "expect": {

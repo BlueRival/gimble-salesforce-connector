@@ -132,7 +132,7 @@ export function peopleWrites(links: readonly RecordRef[]): Outcome<readonly Subr
   if (people.length > collectionLimit)
     return invalid('links', `An email can involve at most ${collectionLimit} contacts and leads. Give fewer.`);
   const rows = people.map(({ id }) => ({ EmailMessageId: createdId, RelationId: id, RelationType: 'OtherAddress' }));
-  return { ok: true, value: rows.length > 0 ? [creating('EmailMessageRelation', 'people', rows)] : [] };
+  return { ok: true, value: creating('EmailMessageRelation', 'people', rows) };
 }
 
 /** The addresses as one text, or nothing when there are none. */
