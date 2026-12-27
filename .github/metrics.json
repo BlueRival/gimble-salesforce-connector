@@ -1,16 +1,16 @@
 {
   "coverage": {
     "lines": 100,
-    "branches": 99.14,
+    "branches": 99.15,
     "functions": 100,
     "statements": 99.91
   },
-  "tests": 362,
-  "testSeconds": 1.2,
+  "tests": 366,
+  "testSeconds": 0.7,
   "lintWarnings": 0,
   "vulnerabilities": 0,
   "size": {
-    "bytes": 965114,
+    "bytes": 972126,
     "ceiling": 25682113,
     "comparables": [
       {

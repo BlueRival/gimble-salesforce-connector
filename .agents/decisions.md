@@ -169,6 +169,8 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
   - The list of deleted records takes an end time inside the coming minute.
   - An address of a request may have about 20,000 characters: 20,761 passed, 23,061 gave 431 and 24,211 gave 414. The same
     query sent in the body of `POST composite` or `composite/batch` passed at 39,645.
+- Long queries: a query of more than 15,000 encoded characters is the one subrequest of a `POST composite` call, because
+  it does not fit an address. Seen in an org: such a call answers as the query does, its `nextRecordsUrl` included.
 - Unsettled: sandbox login host and sandbox My Domain pattern; refresh token lifetime, rotation and admin policies; PKCE
   required or optional; whether one token can reach more than one org; `If-Match` on record PATCH; Retry-After on limit
   errors; the limit info header format; `convertLead` over SOAP with an OAuth token; sales processes per record type;
