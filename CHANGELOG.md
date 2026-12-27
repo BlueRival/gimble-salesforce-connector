@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.6 - 2026-12-27
+
+- Fixed: records can be read in an org with any number of fields.
+
 ## 0.0.5 - 2026-12-27
 
 - Fixed: addresses of any kind can be written, users that cannot own records are not listed, duplicates are named as such, and emails and records with a value outside a picklist can be read.

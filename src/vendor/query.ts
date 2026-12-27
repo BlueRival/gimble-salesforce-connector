@@ -9,3 +9,7 @@ export const queryOf = <Record extends z.ZodType>(record: Record) =>
     records: z.array(record),
     nextRecordsUrl: z.string().min(1).optional(),
   });
+
+/** The same answer inside that of a composite call with one subrequest. */
+export const compositeQueryOf = <Record extends z.ZodType>(record: Record) =>
+  z.looseObject({ compositeResponse: z.tuple([z.looseObject({ body: queryOf(record) })]) });
