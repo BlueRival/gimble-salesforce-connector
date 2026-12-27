@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.8 - 2026-12-27
+
+- Added: recipients of emails, and links from emails to contacts and leads.
+
 ## 0.0.7 - 2026-12-27
 
 - Fixed: amounts carry the currency of the org, and may be written with it.
