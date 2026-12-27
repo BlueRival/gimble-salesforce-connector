@@ -8,7 +8,7 @@ import type { CallContext, FeatureOf, ObjectHandler, Outcome } from '@gimble/ser
 import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
 import { statusFor, taskColumns, taskFilter, taskOf, taskSent } from './map/task.js';
 import { queryEvery } from './query.js';
-import { recordHandlers } from './records.js';
+import { editOf, recordHandlers } from './records.js';
 import { TaskStatus } from './vendor/status.js';
 
 const handlers = recordHandlers<Task, TaskUpdate>({
@@ -47,9 +47,9 @@ export const tasks: ObjectHandler<Task, TaskCreate, TaskUpdate> = {
   update: async (ctx, id, edit) => {
     const changes = await statused(ctx, edit.changes, 'task.update');
     if (!changes.ok) return changes;
-    return handlers.update(ctx, id, { changes: changes.value, clear: edit.options.clear ?? [] });
+    return handlers.update(ctx, id, { ...editOf(edit), changes: changes.value });
   },
-  delete: (ctx, id) => handlers.remove(ctx, id),
+  delete: handlers.remove,
   listDeleted: handlers.listDeleted,
 };
 
@@ -66,7 +66,7 @@ export const taskFeatures: FeatureOf<'task'> = {
   modifiedSince: 'best_effort',
   searchFields: [],
   customFields: true,
-  optimisticConcurrency: false,
+  optimisticConcurrency: true,
   deletion: 'recoverable',
   deletedWindowDays,
   dueKinds: ['date'],

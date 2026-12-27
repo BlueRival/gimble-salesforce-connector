@@ -11,6 +11,7 @@ const kind = {
   sent: emailSent,
   columns: emailColumns,
   where: `Status != '${draftStatus}'`,
+  versioned: false,
 } as const;
 const handlers = recordHandlers<LoggedEmail, LoggedEmailUpdate>(kind);
 /** An update sends other fields than a create: the vendor lets an update of a sent email change only custom fields. */
@@ -25,7 +26,7 @@ export const emails: ObjectHandler<LoggedEmail, LoggedEmailCreate, LoggedEmailUp
     return people.ok ? handlers.create(ctx, input, people.value) : people;
   },
   update: (ctx, id, edit) => changing.update(ctx, id, { changes: edit.changes, clear: [] }),
-  delete: (ctx, id) => handlers.remove(ctx, id),
+  delete: handlers.remove,
   listDeleted: handlers.listDeleted,
 };
 

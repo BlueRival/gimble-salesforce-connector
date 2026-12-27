@@ -9,7 +9,7 @@ import { deletedWindowDays, readWrite, unreadable } from './features.js';
 import { callColumns, callFilter, callOf, callSent, type CallWrite } from './map/call.js';
 import { statusFor } from './map/task.js';
 import { queryEvery } from './query.js';
-import { recordHandlers } from './records.js';
+import { editOf, recordHandlers } from './records.js';
 import { TaskStatus } from './vendor/status.js';
 
 const handlers = recordHandlers<Call, CallWrite>({
@@ -40,8 +40,8 @@ export const calls: ObjectHandler<Call, CallCreate, CallUpdate> = {
     const status = await closedStatus(ctx);
     return status.ok ? handlers.create(ctx, { ...input, closedStatus: status.value }) : status;
   },
-  update: (ctx, id, edit) => handlers.update(ctx, id, { changes: edit.changes, clear: edit.options.clear ?? [] }),
-  delete: (ctx, id) => handlers.remove(ctx, id),
+  update: (ctx, id, edit) => handlers.update(ctx, id, editOf(edit)),
+  delete: handlers.remove,
   listDeleted: handlers.listDeleted,
 };
 
@@ -57,7 +57,7 @@ export const callFeatures: FeatureOf<'call'> = {
   modifiedSince: 'best_effort',
   searchFields: [],
   customFields: true,
-  optimisticConcurrency: false,
+  optimisticConcurrency: true,
   deletion: 'recoverable',
   deletedWindowDays,
   timePrecision: 'day',

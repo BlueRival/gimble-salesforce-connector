@@ -19,11 +19,12 @@ import { rest, restPath, salesforceId } from './api.js';
 import { classify, messages } from './classify.js';
 import { CompositeCreated, compositeRequest, recordReference, type Subrequest } from './composite.js';
 import { deletedPage } from './deleted.js';
-import type { View } from './map/record.js';
+import { entry, text, type View } from './map/record.js';
 import { soqlTime } from './map/time.js';
 import { queryFirst, queryPage, read } from './query.js';
 import type { Condition } from './search.js';
 import { Created, SObject } from './vendor/sobject.js';
+import { type Condition as Unchanged, conditionOf, versionColumn } from './version.js';
 
 /** One kind of record: the object that holds it and how it becomes a unified record and back. */
 export interface RecordKind<Unified, Changes> {
@@ -38,6 +39,14 @@ export interface RecordKind<Unified, Changes> {
   readonly where?: string;
   /** The column that names the record a deleted record was merged into, when the object can be merged. */
   readonly mergeColumn?: string;
+  /** False when the vendor lets no one change the fields a write would check the version with. */
+  readonly versioned?: false;
+}
+
+/** The unified record, with the time of its last change as its version. */
+function unified<Unified, Changes>(kind: RecordKind<Unified, Changes>, record: SObject, view: View): Unified {
+  const version = kind.versioned === false ? undefined : text(record, versionColumn);
+  return { ...kind.read(record, view), ...entry('version', version) };
 }
 
 async function viewOf(ctx: CallContext, objectType: ObjectType): Promise<Outcome<View>> {
@@ -50,12 +59,13 @@ async function viewOf(ctx: CallContext, objectType: ObjectType): Promise<Outcome
 
 /**
  * The fields to read: every field the org has that Gimble can read, with only the custom fields asked for when
- * `wanted` names some. A field that backs a unified field is always read.
+ * `wanted` names some. A field that backs a unified field, and the version, are always read.
  */
 function columnsOf({ definitions }: View, wanted: readonly FieldKey[] | undefined): readonly string[] {
   const kept = definitions.filter(
     ({ key, type, unifiedField }) =>
-      type !== 'unsupported' && (unifiedField !== undefined || wanted === undefined || wanted.includes(key)),
+      type !== 'unsupported' &&
+      (unifiedField !== undefined || key === versionColumn || wanted === undefined || wanted.includes(key)),
   );
   return ['Id', ...kept.map(({ key }) => key).filter((key) => key !== 'Id')];
 }
@@ -97,7 +107,7 @@ async function selected<Unified, Changes>(
     soql: `${selectOf(kind, view.value, fields)}${whereOf([kind.where, wanted])} ORDER BY Id`,
     ...(cursor === undefined ? {} : { cursor }),
   };
-  return queryPage(ctx, page, { schema: SObject, map: (record) => kind.read(record, view.value) });
+  return queryPage(ctx, page, { schema: SObject, map: (record) => unified(kind, record, view.value) });
 }
 
 function list<Unified, Changes>(
@@ -126,7 +136,7 @@ async function readBack<Unified, Changes>(
   const soql = `${selectOf(kind, view, wanted)}${whereOf([`Id = '${id}'`, kind.where])}`;
   const got = await queryFirst(ctx, { operation: `${kind.objectType}.get`, soql }, SObject);
   if (!got.ok) return got;
-  return got.value === undefined ? notFound() : { ok: true, value: kind.read(got.value, view) };
+  return got.value === undefined ? notFound() : { ok: true, value: unified(kind, got.value, view) };
 }
 
 async function get<Unified, Changes>(
@@ -214,16 +224,26 @@ interface Edit<Changes> {
   readonly clear: readonly string[];
   /** Writes to send with the change, in the same call. */
   readonly alongside?: Alongside;
+  /** The version the record must still have. */
+  readonly expectedVersion?: string | undefined;
+}
+
+/** What a change sends: the fields, the writes beside it, and the condition on the version. */
+interface Sent {
+  readonly id: RemoteId;
+  readonly body: JsonObject;
+  readonly alongside: Alongside;
+  readonly unchanged: Unchanged | undefined;
 }
 
 /**
  * Changes the record, in one composite call with the writes alongside when there are any. There the record's own
- * change is left out when it changes no field.
+ * change is left out when it changes no field and has no version to check.
  */
 async function changed(
   { objectType, sobject }: Target,
   ctx: CallContext,
-  { id, body, alongside }: { readonly id: RemoteId; readonly body: JsonObject; readonly alongside: Alongside },
+  { id, body, alongside, unchanged }: Sent,
 ): Promise<Outcome<void>> {
   const operation = `${objectType}.update`;
   const own: Subrequest = {
@@ -231,11 +251,15 @@ async function changed(
     url: restPath(`sobjects/${sobject}/${id}`),
     referenceId: recordReference,
     body,
+    ...entry('httpHeaders', unchanged),
   };
+  const needed = Object.keys(body).length > 0 || unchanged !== undefined;
+  // Sent again after it was done, a change with a condition would find the record newer and report a conflict.
+  const alone = { ...read(recordUrl(ctx, sobject, id), operation), method: 'PATCH' } as const;
   const request =
     alongside.length > 0
-      ? compositeRequest(ctx, operation, [...(Object.keys(body).length > 0 ? [own] : []), ...alongside])
-      : sending({ ...read(recordUrl(ctx, sobject, id), operation), method: 'PATCH' }, body);
+      ? compositeRequest(ctx, operation, [...(needed ? [own] : []), ...alongside])
+      : sending(unchanged === undefined ? alone : { ...alone, headers: unchanged, retrySafe: false }, body);
   const done = await ctx.http.text(request, classify);
   return done.ok ? { ok: true, value: undefined } : done;
 }
@@ -243,30 +267,54 @@ async function changed(
 async function update<Unified, Changes>(
   kind: RecordKind<Unified, Changes>,
   ctx: CallContext,
-  { id, changes, clear, alongside = [] }: Edit<Changes> & { readonly id: RemoteId },
+  { id, changes, clear, alongside = [], expectedVersion }: Edit<Changes> & { readonly id: RemoteId },
 ): Promise<Outcome<Unified>> {
   if (salesforceId.exec(id) === null) return notFound();
+  const unchanged = conditionOf(expectedVersion);
+  if (!unchanged.ok) return unchanged;
   const one = await isOne(kind, ctx, { id, operation: 'update' });
   if (!one.ok) return one;
   const view = await viewOf(ctx, kind.objectType);
   if (!view.ok) return view;
   const body = kind.sent(changes, view.value, clear);
   if (!body.ok) return body;
-  const done = await changed(kind, ctx, { id, body: body.value, alongside });
+  const done = await changed(kind, ctx, { id, body: body.value, alongside, unchanged: unchanged.value });
   if (!done.ok) return done;
   return readBack(kind, ctx, { id, view: view.value });
+}
+
+/** The delete of a record, behind a change of nothing that fails the whole call when the record is newer. */
+function deleting(
+  ctx: CallContext,
+  {
+    target,
+    id,
+    unchanged,
+  }: { readonly target: Target; readonly id: RemoteId; readonly unchanged: Unchanged | undefined },
+) {
+  const { objectType, sobject } = target;
+  const operation = `${objectType}.delete`;
+  if (unchanged === undefined) {
+    return { ...read(recordUrl(ctx, sobject, id), operation), method: 'DELETE' } satisfies HttpRequest;
+  }
+  const url = restPath(`sobjects/${sobject}/${id}`);
+  return compositeRequest(ctx, operation, [
+    { method: 'PATCH', url, referenceId: 'check', body: {}, httpHeaders: unchanged },
+    { method: 'DELETE', url, referenceId: recordReference },
+  ]);
 }
 
 async function remove<Unified, Changes>(
   kind: RecordKind<Unified, Changes>,
   ctx: CallContext,
-  id: RemoteId,
+  { id, expectedVersion }: { readonly id: RemoteId; readonly expectedVersion: string | undefined },
 ): Promise<Outcome<void>> {
   if (salesforceId.exec(id) === null) return notFound();
+  const unchanged = conditionOf(expectedVersion);
+  if (!unchanged.ok) return unchanged;
   const one = await isOne(kind, ctx, { id, operation: 'delete' });
   if (!one.ok) return one;
-  const request = { ...read(recordUrl(ctx, kind.sobject, id), `${kind.objectType}.delete`), method: 'DELETE' } as const;
-  const done = await ctx.http.text(request, classify);
+  const done = await ctx.http.text(deleting(ctx, { target: kind, id, unchanged: unchanged.value }), classify);
   return done.ok ? { ok: true, value: undefined } : done;
 }
 
@@ -285,7 +333,19 @@ export function recordHandlers<Unified, Changes>(kind: RecordKind<Unified, Chang
     create: (ctx: CallContext, changes: Changes, alongside: Alongside = []) =>
       create(kind, ctx, { changes, alongside }),
     update: (ctx: CallContext, id: RemoteId, edit: Edit<Changes>) => update(kind, ctx, { id, ...edit }),
-    remove: (ctx: CallContext, id: RemoteId) => remove(kind, ctx, id),
+    remove: (ctx: CallContext, id: RemoteId, { expectedVersion }: { readonly expectedVersion?: string }) =>
+      remove(kind, ctx, { id, expectedVersion }),
     listDeleted: (ctx: CallContext, query: DeletedQuery) => deletedPage(kind, ctx, query),
   };
+}
+
+/** The part of an update that every object takes the same way. */
+export const editOf = <Changes>({ changes, options }: Given<Changes>): Edit<Changes> => ({
+  changes,
+  clear: options.clear ?? [],
+  expectedVersion: options.expectedVersion,
+});
+interface Given<Changes> {
+  readonly changes: Changes;
+  readonly options: { readonly clear?: readonly string[]; readonly expectedVersion?: string };
 }

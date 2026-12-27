@@ -8,7 +8,7 @@ import type { Company, CompanyCreate, CompanyUpdate } from '@gimble/server';
 import { type FeatureOf, normalizeDomain, type ObjectHandler } from '@gimble/server/connector';
 import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
 import { accountSent, companyOf } from './map/company.js';
-import { recordHandlers } from './records.js';
+import { editOf, recordHandlers } from './records.js';
 import { type Match, nameMatch, searchBy } from './search.js';
 import { soqlContaining } from './soql.js';
 
@@ -29,8 +29,8 @@ export const companies: ObjectHandler<Company, CompanyCreate, CompanyUpdate> = {
   list: handlers.list,
   get: (ctx, id, { fields }) => handlers.get(ctx, id, fields),
   create: handlers.create,
-  update: (ctx, id, { changes, options }) => handlers.update(ctx, id, { changes, clear: options.clear ?? [] }),
-  delete: (ctx, id) => handlers.remove(ctx, id),
+  update: (ctx, id, edit) => handlers.update(ctx, id, editOf(edit)),
+  delete: handlers.remove,
   listDeleted: handlers.listDeleted,
   search: searchBy(handlers.search, { name: nameMatch, domain: domainMatch }),
 };
@@ -40,7 +40,7 @@ export const companyFeatures: FeatureOf<'company'> = {
   searchFields: ['domain', 'name'],
   searchConsistency: 'immediate',
   customFields: true,
-  optimisticConcurrency: false,
+  optimisticConcurrency: true,
   deletion: 'recoverable',
   deletedWindowDays,
   fields: {

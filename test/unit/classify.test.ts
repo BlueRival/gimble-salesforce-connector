@@ -121,6 +121,15 @@ describe('classify', () => {
       ]);
     });
 
+    it('reads a delete of a record that changed since it was read as a conflict', () => {
+      const newer = {
+        httpStatusCode: 412,
+        body: failure('ENTITY_FAILED_IFLASTMODIFIED_ON_UPDATE'),
+        referenceId: 'check',
+      };
+      expect(composite(newer, halted)).toMatchObject({ error: { code: 'conflict' } });
+    });
+
     it('reads a refused record inside a collection answer that says 200', () => {
       const bad = { statusCode: 'INVALID_CROSS_REFERENCE_KEY', message: 'Bad contact.', fields: ['ContactId'] };
       const got = composite(halted, { httpStatusCode: 200, body: [saved(rolledBack), saved(bad)] });

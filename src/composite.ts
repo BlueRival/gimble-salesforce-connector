@@ -1,8 +1,9 @@
 // Several writes in one call that succeeds or fails whole. Written from:
 // https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/resources_composite_composite_post.htm and
 // requests_composite.htm (POST composite with allOrNone, collateSubrequests and compositeRequest; each subrequest has
-// a method, a url that starts with /services/data/vXX.X/, a referenceId and a body; a later subrequest can name the
-// id an earlier one made as @{referenceId.id}; it answers compositeResponse, one result per subrequest, in order)
+// a method, a url that starts with /services/data/vXX.X/, a referenceId, a body and httpHeaders; a later subrequest can
+// name the id an earlier one made as @{referenceId.id}; it answers compositeResponse, one result per
+// subrequest, in order)
 // https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/resources_composite_allornone.htm (with
 // allOrNone the whole call is rolled back when one subrequest fails)
 // https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/ (the REST API Developer Guide), pages
@@ -22,6 +23,7 @@ export type Subrequest = Readonly<{
   url: string;
   referenceId: string;
   body?: JsonObject;
+  httpHeaders?: Readonly<Record<string, string>>;
 }>;
 
 /** The reference of the record a composite call writes first. */

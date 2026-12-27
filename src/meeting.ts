@@ -8,7 +8,7 @@ import { activityColumns } from './map/activity.js';
 import { attendeeColumns, attendeeWrites, RelationRow, unanswered } from './map/attendees.js';
 import { changesTiming, meetingOf, meetingSent, type MeetingWrite } from './map/meeting.js';
 import { queryEvery } from './query.js';
-import { recordHandlers } from './records.js';
+import { editOf, recordHandlers } from './records.js';
 
 const handlers = recordHandlers<Meeting, MeetingWrite>({
   objectType: 'meeting',
@@ -52,10 +52,9 @@ export const meetings: ObjectHandler<Meeting, MeetingCreate, MeetingUpdate> = {
     if (!changes.ok) return changes;
     const people = await attending(ctx, id, edit.changes);
     if (!people.ok) return people;
-    const clear = edit.options.clear ?? [];
-    return handlers.update(ctx, id, { changes: changes.value, clear, alongside: people.value });
+    return handlers.update(ctx, id, { ...editOf(edit), changes: changes.value, alongside: people.value });
   },
-  delete: (ctx, id) => handlers.remove(ctx, id),
+  delete: handlers.remove,
   listDeleted: handlers.listDeleted,
 };
 
@@ -72,7 +71,7 @@ export const meetingFeatures: FeatureOf<'meeting'> = {
   modifiedSince: 'best_effort',
   searchFields: [],
   customFields: true,
-  optimisticConcurrency: false,
+  optimisticConcurrency: true,
   deletion: 'recoverable',
   deletedWindowDays,
   maxLinks: { user: none, pipeline: none, task: none, call: none, meeting: none, note: none, email: none },
