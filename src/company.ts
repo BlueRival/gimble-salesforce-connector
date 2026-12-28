@@ -52,7 +52,7 @@ export const companyFeatures: FeatureOf<'company'> = {
     employeeCount: readWrite,
     annualRevenue: readWrite,
     emails: unreadable,
-    status: unreadable,
+    status: readOnly,
     phones: readWrite,
     addresses: readWrite,
     parentCompanyId: readWrite,

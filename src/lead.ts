@@ -60,6 +60,6 @@ export const leadFeatures: FeatureOf<'lead'> = {
     convertedContactId: readOnly,
     convertedCompanyId: readOnly,
     convertedDealId: readOnly,
-    status: unreadable,
+    status: readOnly,
   },
 };

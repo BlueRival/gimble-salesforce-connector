@@ -4,7 +4,7 @@
 // is the parent account; a contact has no status; a deleted contact goes to the Recycle Bin and can be undeleted)
 import type { Contact, ContactCreate, ContactUpdate } from '@gimble/server';
 import type { FeatureOf, ObjectHandler } from '@gimble/server/connector';
-import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
+import { deletedWindowDays, readOnly, readWrite } from './features.js';
 import { contactOf, contactSent } from './map/contact.js';
 import { editOf, recordHandlers } from './records.js';
 import { emailOfPerson, nameMatch, phoneOfPerson, searchBy } from './search.js';
@@ -46,6 +46,6 @@ export const contactFeatures: FeatureOf<'contact'> = {
     emails: readWrite,
     phones: readWrite,
     addresses: readWrite,
-    status: unreadable,
+    status: readOnly,
   },
 };
