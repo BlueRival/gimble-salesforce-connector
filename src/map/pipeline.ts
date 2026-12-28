@@ -37,9 +37,15 @@ const pipelineOf = (head: Head, stages: readonly OpportunityStage[]): Pipeline =
     }),
   });
 
-/** The pipeline of the deals that have no record type, with every stage. */
+/**
+ * The pipeline of the deals that have no record type, with every stage. It is archived when it is not the default one:
+ * then the user has a record type of their own, which Salesforce gives to every deal that would have none.
+ */
 export const plainPipeline = (stages: readonly OpportunityStage[], isDefault: boolean): Pipeline =>
-  pipelineOf({ id: plainPipelineId, name: 'Opportunity stages', isDefault, status: 'active' }, stages);
+  pipelineOf(
+    { id: plainPipelineId, name: 'Opportunity stages', isDefault, status: isDefault ? 'active' : 'archived' },
+    stages,
+  );
 
 /** The pipeline of a record type, with the stages it offers. One the user cannot put deals in is archived. */
 export function typedPipeline(type: RecordType, stages: readonly OpportunityStage[], offered: readonly string[]) {

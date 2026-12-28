@@ -71,7 +71,8 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     `ui-api/object-info/Opportunity/picklist-values/<record type id>/StageName`, one call per record type, joined with the
     active `OpportunityStage` rows for the outcome and the probability. One more, `default`, named "Opportunity stages",
     has every active stage in `SortOrder` and holds the deals without a record type (more than one page of stages is
-    `unsupported`). A record type with `available` false is archived. A stage's id is its `ApiName`, the value an
+    `unsupported`). A record type with `available` false is archived, and so is `default` when the user has a default
+    record type: a write that puts a deal in it is `validation_failed`, and one for a deal that is in it leaves it there. A stage's id is its `ApiName`, the value an
     opportunity's `StageName` holds; its name is `MasterLabel`; its probability is `DefaultProbability`.
   - task: `Task` rows matching `(TaskSubtype = null OR TaskSubtype != 'Call')`, with the null branch written out
     because the SOQL reference does not say whether `!=` matches null. Every query, read-back, update and delete is
@@ -221,3 +222,6 @@ connect/organization`, because no object of an org with one currency holds it (s
   process, and a name that no process has, with 204. A record type the user cannot use is refused: with
   `INVALID_CROSS_REFERENCE_KEY` on a create, and `INSUFFICIENT_ACCESS_ON_CROSS_REFERENCE_ENTITY` on a change. A record type
   can be made available through a permission set. The stages of a record type can be read when it is not available.
+- A user with a default record type cannot make a deal without one, seen on 2026-12-28: a create without a record type gets
+  the default one, a create with an empty one is refused with `INVALID_CROSS_REFERENCE_KEY`, and a change to an empty one
+  answers 204 and gives the default one.

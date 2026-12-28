@@ -36,7 +36,12 @@ describe('pipelines', () => {
         'SELECT Id, ApiName, MasterLabel, IsClosed, IsWon, DefaultProbability, SortOrder FROM OpportunityStage' +
         ' WHERE IsActive = true ORDER BY SortOrder',
     });
-    const one = { id: 'default', isDefault: true, stages: [{ id: 'Prospecting' }, { id: 'Proposal' }] };
+    const one = {
+      id: 'default',
+      isDefault: true,
+      status: 'active',
+      stages: [{ id: 'Prospecting' }, { id: 'Proposal' }],
+    };
     expect(got).toMatchObject({ ok: true, value: { items: [one] } });
   });
 
@@ -48,7 +53,10 @@ describe('pipelines', () => {
       `${instanceUrl}/services/data/v67.0/ui-api/object-info/Opportunity/picklist-values/new/StageName`,
     );
     const typed = { id: 'new', isDefault: true, stages: [{ id: 'Proposal' }] };
-    expect(got).toMatchObject({ ok: true, value: { items: [typed, { id: 'default', isDefault: false }] } });
+    expect(got).toMatchObject({
+      ok: true,
+      value: { items: [typed, { id: 'default', isDefault: false, status: 'archived' }] },
+    });
   });
 
   it('refuses when there are more stages than one call reads', async () => {

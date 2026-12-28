@@ -14,9 +14,9 @@ import { createdId } from './composite.js';
 import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
 import { RoleRow, roleWrites } from './map/contact-roles.js';
 import { dealColumns, dealOf, dealSent } from './map/deal.js';
-import { firstOpenStage } from './map/pipeline.js';
+import { firstOpenStage, plainPipelineId } from './map/pipeline.js';
 import { invalid } from './map/record.js';
-import { everyPipeline } from './pipeline.js';
+import { everyPipeline, takesPlain } from './pipeline.js';
 import { queryFirst } from './query.js';
 import { editOf, recordHandlers } from './records.js';
 import { nameMatch, searchBy } from './search.js';
@@ -50,6 +50,21 @@ export async function firstPlace(ctx: CallContext, { operation, pipelineId, pref
   return { ok: true, value: { pipelineId: pipeline.id, stageId } } as const;
 }
 
+/** Refuses the pipeline of the deals without a record type when Salesforce would give the deal one. */
+export async function plainPlace(ctx: CallContext, { operation, pipelineId, prefix = '' }: Place) {
+  if (pipelineId !== plainPipelineId) return { ok: true, value: undefined } as const;
+  const takes = await takesPlain(ctx, operation);
+  if (!takes.ok) return takes;
+  return takes.value
+    ? ({ ok: true, value: undefined } as const)
+    : invalid(`${prefix}pipelineId`, 'This CRM account puts no more deals in this pipeline. Give an active pipeline.');
+}
+
+/** The changes without the pipeline, for a deal that is to have no record type and has none. */
+function unplaced<Changes extends DealUpdate>({ pipelineId: _, ...rest }: Changes) {
+  return rest;
+}
+
 /** The deal to create, in the first open stage when it names none: Salesforce needs a stage. */
 async function staged(ctx: CallContext, input: DealCreate): Promise<Outcome<DealCreate>> {
   if (input.stageId !== undefined) return { ok: true, value: input };
@@ -60,8 +75,13 @@ async function staged(ctx: CallContext, input: DealCreate): Promise<Outcome<Deal
 async function create(ctx: CallContext, input: DealCreate): Promise<Outcome<Deal>> {
   const roles = roleWrites(createdId, [], input.contactIds ?? []);
   if (!roles.ok) return roles;
+  const placed = await plainPlace(ctx, { operation: 'deal.create', pipelineId: input.pipelineId });
+  if (!placed.ok) return placed;
   const given = await staged(ctx, input);
-  return given.ok ? handlers.create(ctx, given.value, roles.value) : given;
+  if (!given.ok) return given;
+  // Salesforce refuses an empty record type on a create, so a deal without one names none.
+  const changes = given.value.pipelineId === plainPipelineId ? unplaced(given.value) : given.value;
+  return handlers.create(ctx, changes, roles.value);
 }
 
 const DealRoles = z.looseObject({
@@ -101,15 +121,33 @@ async function amountWritable(ctx: CallContext, id: RemoteId): Promise<Outcome<v
   return { ok: true, value: undefined };
 }
 
+const Typed = z.looseObject({ RecordTypeId: z.string().nullable() });
+
+/** The changes to send: without the pipeline when the deal is to have no record type and has none. */
+async function moved(ctx: CallContext, id: RemoteId, changes: DealUpdate): Promise<Outcome<DealUpdate>> {
+  const operation = 'deal.update';
+  const placed = await plainPlace(ctx, { operation, pipelineId: changes.pipelineId });
+  if (placed.ok) return { ok: true, value: changes };
+  if (placed.error.code !== 'validation_failed') return placed;
+  if (salesforceId.exec(id) === null) return fail('not_found', messages[404]);
+  const soql = `SELECT Id, RecordTypeId FROM Opportunity WHERE Id = '${id}'`;
+  const got = await queryFirst(ctx, { operation, soql }, Typed);
+  if (!got.ok) return got;
+  if (got.value === undefined) return fail('not_found', messages[404]);
+  return got.value.RecordTypeId === null ? { ok: true, value: unplaced(changes) } : placed;
+}
+
 const update: NonNullable<ObjectHandler<Deal, DealCreate, DealUpdate>['update']> = async (ctx, id, edit) => {
   const clear = edit.options.clear ?? [];
   if (edit.changes.amount !== undefined || clear.includes('amount')) {
     const writable = await amountWritable(ctx, id);
     if (!writable.ok) return writable;
   }
+  const changes = await moved(ctx, id, edit.changes);
+  if (!changes.ok) return changes;
   const roles = await contactWrites(ctx, id, { changes: edit.changes, clear });
   if (!roles.ok) return roles;
-  return handlers.update(ctx, id, { ...editOf(edit), alongside: roles.value });
+  return handlers.update(ctx, id, { ...editOf(edit), changes: changes.value, alongside: roles.value });
 };
 
 export const deals: ObjectHandler<Deal, DealCreate, DealUpdate> = {

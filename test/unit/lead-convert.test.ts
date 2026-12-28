@@ -1,4 +1,4 @@
-import { LeadConvert, RemoteId } from '@gimble/server';
+import { FieldDefinition, LeadConvert, RemoteId } from '@gimble/server';
 import { type Classifier, fail, type HttpClient, type HttpRequest, parseJson } from '@gimble/server/connector';
 import { describe, expect, it } from 'vitest';
 import { convertLead } from '../../src/lead-convert.js';
@@ -153,6 +153,26 @@ describe('converting a lead', () => {
       expect(await convertLead(ctx, id, input)).toMatchObject({ ok: false, error: { code } });
       expect(sent.every(({ method }) => method === 'GET')).toBe(true);
     }
+  });
+
+  it('refuses the pipeline for deals without a record type when the user has a default one', async () => {
+    const recordTypeId = '012000000000001AAA';
+    const type = {
+      recordTypeId,
+      name: 'R',
+      active: true,
+      available: true,
+      defaultRecordTypeMapping: true,
+      master: false,
+    };
+    const { ctx, sent } = answering(openLead, JSON.stringify({ recordTypeInfos: [type] }));
+    const key = { objectType: 'deal', key: 'RecordTypeId', label: 'R', type: 'reference', custom: false };
+    const definition = FieldDefinition.parse({ ...key, required: false, readOnly: false });
+    const fields = { ...ctx.fields, definitions: async () => ({ ok: true as const, value: [definition] }) };
+    const input = convert({ deal: { name: 'x', pipelineId: 'default', stageId: 'Proposal' } });
+    const got = await convertLead({ ...ctx, fields }, id, input);
+    expect(got).toMatchObject({ ok: false, error: { issues: [{ path: 'deal.pipelineId' }] } });
+    expect(sent).toHaveLength(2);
   });
 
   it('says why the conversion or the call was refused', async () => {

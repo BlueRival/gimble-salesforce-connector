@@ -189,7 +189,8 @@ a limit is used up reads as `quota_exhausted`.
 - Pipelines: list and get. Each active record type of the opportunity is a pipeline, with the stages of its sales process
   in order. One more, `default`, named "Opportunity stages", has every active stage and holds the deals without a record
   type; an org without record types has only this one. A record type that the connected user cannot use is archived:
-  Salesforce refuses to put a deal in it. Each stage's id is its API name.
+  Salesforce refuses to put a deal in it. `default` is archived when the user has a default record type, because Salesforce
+  then gives every deal a record type. Each stage's id is its API name.
 - Records that changed meanwhile: every record but an email has a `version`, the time of its last change. An update or a
   delete with an older `expectedVersion` returns `conflict` and changes nothing. Salesforce compares whole seconds, so a
   second change within the same second is not noticed.

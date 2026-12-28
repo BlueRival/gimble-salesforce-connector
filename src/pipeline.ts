@@ -24,6 +24,18 @@ async function recordTypes(ctx: CallContext, operation: string): Promise<Outcome
   return { ok: true, value: got.value.value.recordTypeInfos.filter(({ active, master }) => active && !master) };
 }
 
+/**
+ * Whether a deal can be left without a record type. Not when the user has a default one: seen in an org on 2026-12-28,
+ * a create with an empty record type is refused, and a change to an empty one gives the default without an error.
+ */
+export async function takesPlain(ctx: CallContext, operation: string): Promise<Outcome<boolean>> {
+  const fields = await ctx.fields.definitions('deal');
+  if (!fields.ok) return fields;
+  if (!fields.value.some(({ key }) => key === 'RecordTypeId')) return { ok: true, value: true };
+  const types = await recordTypes(ctx, operation);
+  return types.ok ? { ok: true, value: !types.value.some((type) => type.defaultRecordTypeMapping) } : types;
+}
+
 /** The API names of the stages a record type offers, in order. */
 async function offeredStages(ctx: CallContext, operation: string, { recordTypeId }: RecordType) {
   const path = `ui-api/object-info/Opportunity/picklist-values/${recordTypeId}/StageName`;

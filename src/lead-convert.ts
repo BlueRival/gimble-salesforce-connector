@@ -16,7 +16,7 @@ import { type CallContext, fail, type Outcome } from '@gimble/server/connector';
 import { z } from 'zod';
 import { rest, salesforceId, soapUrl } from './api.js';
 import { classify, classifyConvert, messages } from './classify.js';
-import { firstPlace } from './deal.js';
+import { firstPlace, plainPlace } from './deal.js';
 import { dealSent } from './map/deal.js';
 import { entry, invalid } from './map/record.js';
 import { queryFirst, read } from './query.js';
@@ -57,6 +57,8 @@ async function open(ctx: CallContext, id: RemoteId): Promise<Outcome<void>> {
 async function dealFields(ctx: CallContext, { deal }: LeadConvert): Promise<Outcome<JsonObject>> {
   if (deal === undefined) return { ok: true, value: {} };
   const { pipelineId, stageId, closeDate } = deal;
+  const allowed = await plainPlace(ctx, { operation, pipelineId, prefix: 'deal.' });
+  if (!allowed.ok) return allowed;
   const place =
     pipelineId !== undefined && stageId === undefined
       ? await firstPlace(ctx, { operation, pipelineId, prefix: 'deal.' })

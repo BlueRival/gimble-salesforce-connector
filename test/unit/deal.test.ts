@@ -132,6 +132,65 @@ describe('deals', () => {
     expect(gone).toMatchObject({ ok: false, error: { code: 'validation_failed', issues: [{ path: 'pipelineId' }] } });
   });
 
+  describe('the pipeline of the deals without a record type', () => {
+    const plain = RemoteId.parse('default');
+    const fields = {
+      ...cache,
+      definitions: async () => ({
+        ok: true as const,
+        value: [...definitions, define('RecordTypeId', 'reference', { unifiedField: 'pipelineId' })],
+      }),
+    };
+    const own = { recordTypeInfos: typed.recordTypeInfos.map((type) => ({ ...type, defaultRecordTypeMapping: true })) };
+    const staged = DealCreate.parse({ ...unstaged, stageId: 'Prospecting', pipelineId: plain });
+    const refused = { ok: false, error: { code: 'validation_failed', issues: [{ path: 'pipelineId' }] } };
+
+    it('takes a new deal when the user has no record type of their own, without naming one', async () => {
+      const { http, sent } = fakeHttp([typed, { id }, one(record)]);
+      expect(await deals.create?.(callContext(http, fields), staged)).toMatchObject({ ok: true });
+      expect(sent[1]?.body).toEqual({
+        kind: 'json',
+        value: { Name: 'Example renewal', CloseDate: '2026-06-30', StageName: 'Prospecting' },
+      });
+    });
+
+    it('refuses a deal when Salesforce would give it the record type of the user', async () => {
+      const making = fakeHttp([own]);
+      expect(await deals.create?.(callContext(making.http, fields), staged)).toMatchObject(refused);
+      const moving = fakeHttp([own, one({ Id: id, RecordTypeId: renewals })]);
+      const got = await deals.update?.(callContext(moving.http, fields), id, edit({ pipelineId: plain }));
+      expect(got).toMatchObject(refused);
+      expect([...making.sent, ...moving.sent].every(({ method }) => method === 'GET')).toBe(true);
+    });
+
+    it('leaves a deal that is in it there, and sends the other changes', async () => {
+      const { http, sent } = fakeHttp([own, one({ Id: id, RecordTypeId: null }), {}, one(record)]);
+      const got = await deals.update?.(callContext(http, fields), id, edit({ name: 'Renewal', pipelineId: plain }));
+      expect(sent[2]).toMatchObject({ method: 'PATCH', body: { value: { Name: 'Renewal' } } });
+      expect(JSON.stringify(sent[2]?.body)).not.toContain('RecordTypeId');
+      expect(got).toMatchObject({ ok: true });
+    });
+
+    it('takes a deal out of its record type when the user has none of their own', async () => {
+      const { http, sent } = fakeHttp([typed, {}, one(record)]);
+      await deals.update?.(callContext(http, fields), id, edit({ pipelineId: plain }));
+      expect(sent[1]).toMatchObject({ method: 'PATCH', body: { value: { RecordTypeId: null } } });
+    });
+
+    it('gives the error of a failed read, and finds no deal that is not there', async () => {
+      const cases = [
+        [[], 'response_invalid'],
+        [[own], 'response_invalid'],
+        [[own, { totalSize: 0, done: true, records: [] }], 'not_found'],
+      ] as const;
+      for (const [answers, code] of cases) {
+        const ctx = callContext(fakeHttp(answers).http, fields);
+        const got = await deals.update?.(ctx, id, edit({ pipelineId: plain }));
+        expect(got).toMatchObject({ ok: false, error: { code } });
+      }
+    });
+  });
+
   it('updates a deal without a check when the amount does not change', async () => {
     const { http, sent } = fakeHttp([{}, one(record)]);
     const got = await deals.update?.(callContext(http, cache), id, {
