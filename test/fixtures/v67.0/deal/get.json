@@ -8,7 +8,7 @@
     "method": "GET",
     "url": "https://example-co.my.salesforce.com/services/data/v67.0/query",
     "query": {
-      "q": "SELECT Id, IsDeleted, AccountId, Name, StageName, Amount, Probability, CloseDate, Type, LeadSource, IsClosed, IsWon, HasOpportunityLineItem, OwnerId, ContactId, CreatedDate, SystemModstamp, Seats__c, (SELECT ContactId, IsPrimary FROM OpportunityContactRoles) FROM Opportunity WHERE Id = '006000000000001AAA'"
+      "q": "SELECT Id, IsDeleted, AccountId, Name, StageName, Amount, Probability, CloseDate, Type, LeadSource, IsClosed, IsWon, HasOpportunityLineItem, OwnerId, ContactId, CreatedDate, LastStageChangeDate, SystemModstamp, Seats__c, (SELECT ContactId, IsPrimary FROM OpportunityContactRoles), (SELECT StageName, CreatedDate FROM OpportunityHistories ORDER BY CreatedDate LIMIT 1) FROM Opportunity WHERE Id = '006000000000001AAA'"
     }
   },
   "responses": [

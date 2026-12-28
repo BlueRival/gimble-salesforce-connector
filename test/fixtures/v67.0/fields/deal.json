@@ -332,6 +332,22 @@
             "inlineHelpText": null
           },
           {
+            "name": "LastStageChangeDate",
+            "label": "Last Stage Change Date",
+            "type": "datetime",
+            "custom": false,
+            "nillable": true,
+            "createable": false,
+            "updateable": false,
+            "defaultedOnCreate": false,
+            "length": 0,
+            "precision": 0,
+            "scale": 0,
+            "referenceTo": [],
+            "picklistValues": [],
+            "inlineHelpText": null
+          },
+          {
             "name": "SystemModstamp",
             "label": "System Modstamp",
             "type": "datetime",
@@ -593,6 +609,16 @@
       "required": false,
       "readOnly": true,
       "unifiedField": "createdAt"
+    },
+    {
+      "objectType": "deal",
+      "key": "LastStageChangeDate",
+      "label": "Last Stage Change Date",
+      "type": "datetime",
+      "custom": false,
+      "required": false,
+      "readOnly": true,
+      "unifiedField": "closedAt"
     },
     {
       "objectType": "deal",

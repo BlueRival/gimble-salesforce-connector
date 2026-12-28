@@ -9,6 +9,10 @@
 // relationship of a standard object is the plural of the child object's name)
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/system_fields.htm
 // (Id, CreatedDate, SystemModstamp)
+// https://developer.salesforce.com/docs/platform/field-reference/references/field-reference/ (the Field
+// Reference), page salesforce-field-reference-opportunity.html (LastStageChangeDate, a date and time)
+// Seen on an org on 2026-12-28: LastStageChangeDate is empty until the stage changes for the first time, and
+// OpportunityHistory has a row with the stage from the creation on.
 import { Deal, type DealUpdate, Decimal, type JsonObject, LocalDate } from '@gimble/server';
 import type { Outcome } from '@gimble/server/connector';
 import { z } from 'zod';
@@ -50,14 +54,18 @@ export const dealUnified: UnifiedFields = {
   Probability: 'probability',
   IsClosed: 'outcome',
   IsWon: 'outcome',
+  LastStageChangeDate: 'closedAt',
   RecordTypeId: 'pipelineId',
 };
 
 /** The subquery that reads the contact roles of each deal. */
 const contactRoles = '(SELECT ContactId, IsPrimary FROM OpportunityContactRoles)';
 
-/** The columns to read for a deal: its fields, and its contact roles. */
-export const dealColumns = (columns: readonly string[]): readonly string[] => [...columns, contactRoles];
+/** The subquery that reads the stage each deal was created in. */
+const firstStage = '(SELECT StageName, CreatedDate FROM OpportunityHistories ORDER BY CreatedDate LIMIT 1)';
+
+/** The columns to read for a deal: its fields, its contact roles and its first stage. */
+export const dealColumns = (columns: readonly string[]): readonly string[] => [...columns, contactRoles, firstStage];
 
 const Roles = z.looseObject({
   OpportunityContactRoles: z.looseObject({
@@ -78,6 +86,26 @@ const flag = (record: SObject, key: string) => Object.entries(record).some(([nam
 function outcomeOf(record: SObject) {
   if (!flag(record, 'IsClosed')) return 'open';
   return flag(record, 'IsWon') ? 'won' : 'lost';
+}
+
+const History = z.looseObject({
+  OpportunityHistories: z.looseObject({
+    records: z.tuple([z.looseObject({ StageName: z.string(), CreatedDate: z.string() })]),
+  }),
+});
+
+/**
+ * When a closed deal came to its stage. Without a stage change that is when it was created, but only when it was
+ * created in the stage it has: a deal can have changed its stage before Salesforce kept the time of it.
+ */
+function closedAtOf(record: SObject) {
+  if (!flag(record, 'IsClosed')) return undefined;
+  const changed = text(record, 'LastStageChangeDate');
+  if (changed !== undefined) return instantOf(changed);
+  const history = History.safeParse(record);
+  if (!history.success) return undefined;
+  const [first] = history.data.OpportunityHistories.records;
+  return first.StageName === text(record, 'StageName') ? instantOf(first.CreatedDate) : undefined;
 }
 
 function detailsOf(record: SObject, view: View) {
@@ -110,6 +138,7 @@ export function dealOf(record: SObject, view: View): Deal {
     pipelineId: text(record, 'RecordTypeId') ?? plainPipelineId,
     stageId: text(record, 'StageName'),
     outcome: outcomeOf(record),
+    ...entry('closedAt', closedAtOf(record)),
     contactIds: contactsOf(record),
     status: 'active',
   });

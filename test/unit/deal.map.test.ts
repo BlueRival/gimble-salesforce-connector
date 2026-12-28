@@ -102,6 +102,33 @@ describe('dealOf', () => {
     expect(dealOf(deal({ IsClosed: true, IsWon: false }), view).outcome).toBe('lost');
   });
 
+  const created = (StageName: string) => ({ records: [{ StageName, CreatedDate: '2026-01-02T03:04:05.000+0000' }] });
+  const change = '2026-05-06T07:08:09.000+0000';
+  const won = { StageName: 'Closed Won', IsClosed: true, IsWon: true };
+  it.each([
+    {
+      why: 'when its stage changed last',
+      extra: { ...won, LastStageChangeDate: change },
+      at: '2026-05-06T07:08:09.000Z',
+    },
+    {
+      why: 'when it was created closed',
+      extra: { ...won, OpportunityHistories: created('Closed Won') },
+      at: '2026-01-02T03:04:05.000Z',
+    },
+    {
+      why: 'at no known time when only its first stage is known',
+      extra: { ...won, OpportunityHistories: created('New') },
+    },
+    { why: 'at no known time without a history', extra: { ...won, OpportunityHistories: null } },
+    {
+      why: 'never while it is open',
+      extra: { LastStageChangeDate: change, OpportunityHistories: created('Prospecting') },
+    },
+  ])('reads a deal as closed $why', ({ extra, at }) => {
+    expect(dealOf(deal(extra), view).closedAt).toBe(at);
+  });
+
   it('gives no contacts when the deal has no contact roles', () => {
     expect(dealOf(deal({ OpportunityContactRoles: null }), view).contactIds).toEqual([]);
   });
@@ -198,11 +225,12 @@ describe('dealSent', () => {
 });
 
 describe('dealColumns', () => {
-  it('reads the contact roles of each deal with it', () => {
+  it('reads the contact roles and the first stage of each deal with it', () => {
     expect(dealColumns(['Id', 'Name'])).toEqual([
       'Id',
       'Name',
       '(SELECT ContactId, IsPrimary FROM OpportunityContactRoles)',
+      '(SELECT StageName, CreatedDate FROM OpportunityHistories ORDER BY CreatedDate LIMIT 1)',
     ]);
   });
 });
