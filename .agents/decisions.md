@@ -22,8 +22,8 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     that has no unified home is in `customFields`, standard fields included. `Phone` is the one work number and
     `Fax` the one fax number; `Billing...` and `Shipping...` fields are the one billing and one shipping address. An
     address of any other kind goes to the first free place, on contacts and leads too. A write with a phone of another
-    kind, two of one kind, or more addresses than places is `validation_failed`. An account has no status, so `status` is
-    not readable. `domain` is read from `Website`. Records are read with a SOQL query, a get by `WHERE Id = '<id>'`,
+    kind, two of one kind, or more addresses than places is `validation_failed`. `status` is
+    always `active`: nothing deactivates an account, a contact, a lead or a deal, and a deleted one is not listed. `domain` is read from `Website`. Records are read with a SOQL query, a get by `WHERE Id = '<id>'`,
     so a get reads the same columns as a list, relationship fields included. A create or update is read back the same
     way, since the vendor answers with the id only.
   - contact: `Contact`. `companyId` from `AccountId`, the primary account only. `name` is `Name`, read only;
@@ -31,7 +31,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `MobilePhone` `mobile`, `HomePhone` `home`, `OtherPhone` `other`, `Fax` `fax`; `Mailing...` and `Other...` fields
     are the one mailing and one other address. A written list sets every field of its kind and empties the kinds it
     leaves out; what does not fit is `validation_failed`, as for companies. `birthday` from `Birthdate`. Fields with no
-    unified home are in `customFields`, standard ones included; status is not readable; reads and read-backs are
+    unified home are in `customFields`, standard ones included; `status` is always `active`; reads and read-backs are
     SOQL queries, as for companies.
   - lead: `Lead`. The query also reads `Owner.Type`: when it is not `User`, `ownerId` is absent and the owner id is
     in `customFields.owner_queue`, a read-only `text` field that Gimble adds to the lead's definitions (the key HubSpot
@@ -41,7 +41,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `fax`; the address fields with no prefix (`Street`, `City`, ...) are the one address, kind `other`. `converted`
     from `IsConverted`; `convertedCompanyId`, `convertedContactId` and `convertedDealId` from `ConvertedAccountId`,
     `ConvertedContactId` and `ConvertedOpportunityId`, all read only. `convertedAt` is not readable: `ConvertedDate`
-    is a date, not an instant, and stays in `customFields`. Status is not readable.
+    is a date, not an instant, and stays in `customFields`. `status` is always `active`.
   - deal: `Opportunity`. `contactIds` from `OpportunityContactRole`, read in the same query by the subquery `(SELECT
 ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; the order of the other contacts is
     the CRM's. The opportunity's `ContactId` (read only, the primary contact) is not mapped to `contactIds`, so it is a
@@ -65,7 +65,7 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     the default one; with none open it is `validation_failed`. `amount` is read only when the
     opportunity has line items (the vendor ignores writes to it then): an update that changes or clears it first reads
     `HasOpportunityLineItem`, and a write returns `validation_failed`. `lostReason` and `closedAt` are not readable:
-    there is no standard field for either, and `CloseDate` is a date. Status is not readable.
+    there is no standard field for either, and `CloseDate` is a date. `status` is always `active`.
   - pipeline: one per active record type of the opportunity, from `recordTypeInfos` of its describe, because a sales
     process belongs to a record type and a deal holds its record type, not its process. Its stages are the values of
     `ui-api/object-info/Opportunity/picklist-values/<record type id>/StageName`, one call per record type, joined with the
