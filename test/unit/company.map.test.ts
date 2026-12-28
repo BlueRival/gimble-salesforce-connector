@@ -124,6 +124,12 @@ const sent = (changes: object, clear: readonly string[] = [], given = view) =>
   accountSent(CompanyUpdate.parse(changes), given, clear);
 
 describe('accountSent', () => {
+  it('sends a domain as the website, and refuses one that differs from the website', () => {
+    expect(sent({ domain: 'www.Example.com' })).toEqual({ ok: true, value: { Website: 'example.com' } });
+    const got = sent({ domain: 'example.com', website: 'https://other.example.com' });
+    expect(got.ok ? undefined : got.error.issues?.[0]?.path).toBe('domain');
+  });
+
   it('sends the fields of the changes, with the lines of an address joined into the street', () => {
     const got = sent({
       name: 'Example Ltd',

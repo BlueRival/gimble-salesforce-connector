@@ -23,7 +23,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `Fax` the one fax number; `Billing...` and `Shipping...` fields are the one billing and one shipping address. An
     address of any other kind goes to the first free place, on contacts and leads too. A write with a phone of another
     kind, two of one kind, or more addresses than places is `validation_failed`. `status` is
-    always `active`: nothing deactivates an account, a contact, a lead or a deal, and a deleted one is not listed. `domain` is read from `Website`. Records are read with a SOQL query, a get by `WHERE Id = '<id>'`,
+    always `active`: nothing deactivates an account, a contact, a lead or a deal, and a deleted one is not listed. `domain` is read from `Website` and written to it by core's `domainToWebsite`. Records are read with a SOQL query, a get by `WHERE Id = '<id>'`,
     so a get reads the same columns as a list, relationship fields included. A create or update is read back the same
     way, since the vendor answers with the id only.
   - contact: `Contact`. `companyId` from `AccountId`, the primary account only. `name` is `Name`, read only;
