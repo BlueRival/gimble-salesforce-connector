@@ -14,7 +14,7 @@ import type { Outcome } from '@gimble/server/connector';
 import { z } from 'zod';
 import type { SObject } from '../vendor/sobject.js';
 import type { UnifiedFields } from './fields.js';
-import { pipelineId } from './pipeline.js';
+import { plainPipelineId } from './pipeline.js';
 import {
   clearedSent,
   currencyOf,
@@ -22,6 +22,7 @@ import {
   customSent,
   entry,
   joinParts,
+  keptPart,
   numberAt,
   type Part,
   readCustom,
@@ -49,6 +50,7 @@ export const dealUnified: UnifiedFields = {
   Probability: 'probability',
   IsClosed: 'outcome',
   IsWon: 'outcome',
+  RecordTypeId: 'pipelineId',
 };
 
 /** The subquery that reads the contact roles of each deal. */
@@ -94,8 +96,8 @@ function detailsOf(record: SObject, view: View) {
 }
 
 /**
- * The unified deal of an opportunity. Salesforce has one list of stages, so every deal is in the one pipeline, and
- * its stage is the stage name it holds. Opportunities have no status, so every one is active.
+ * The unified deal of an opportunity. Its pipeline is its record type, and its stage is the stage name it
+ * holds. Opportunities have no status, so every one is active.
  */
 export function dealOf(record: SObject, view: View): Deal {
   return Deal.parse({
@@ -105,7 +107,7 @@ export function dealOf(record: SObject, view: View): Deal {
     customFields: readCustom(record, view),
     name: text(record, 'Name') ?? record.Id,
     ...detailsOf(record, view),
-    pipelineId,
+    pipelineId: text(record, 'RecordTypeId') ?? plainPipelineId,
     stageId: text(record, 'StageName'),
     outcome: outcomeOf(record),
     contactIds: contactsOf(record),
@@ -128,13 +130,20 @@ function detailsSent(changes: DealUpdate): Part {
 }
 
 /**
- * The opportunity fields to send for a create or an update of a deal. The pipeline is not sent: there is one. The
- * fields to clear are emptied first.
+ * The record type of a deal, which is its pipeline. The pipeline of the deals without one is sent as none, and not at
+ * all to an org that has no record types.
  */
+function recordTypeSent({ pipelineId }: DealUpdate, view: View): Part {
+  if (pipelineId === undefined) return { ok: true, value: {} };
+  return keptPart('pipelineId', { RecordTypeId: pipelineId === plainPipelineId ? null : pipelineId }, view);
+}
+
+/** The opportunity fields to send for a create or an update of a deal. The fields to clear are emptied first. */
 export function dealSent(changes: DealUpdate, view: View, clear: readonly string[]): Outcome<JsonObject> {
   return joinParts([
     { ok: true, value: clearedSent(dealUnified, clear, view) },
     detailsSent(changes),
+    recordTypeSent(changes, view),
     customSent(changes.customFields, view),
     currencySent(view, [['amount', changes.amount?.currency]], changes.customFields),
   ]);

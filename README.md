@@ -140,15 +140,16 @@ a limit is used up reads as `quota_exhausted`.
   by exact email address and by phone, as for contacts.
 - Converting a lead: into a new or an existing company and contact, with or without a new deal. Salesforce always gives a
   lead a company, and takes an existing contact only together with its company. The lead gets the first status your org
-  has for converted leads. A stage and a close date of the deal are written after the conversion; without them the deal
+  has for converted leads. A pipeline, a stage and a close date of the deal are written after the conversion; without them the deal
   starts in the first stage and closes at the end of the quarter. When that last write fails, the error names the
   records that were made. An owner is given to new records only. A conversion cannot be undone.
 - Deals: list, get, create, update and delete, from opportunities. Name, amount, probability, close date, company (the
-  opportunity's account), owner, lead source and stage are read and written; whether the deal is open, won or lost
+  opportunity's account), owner, lead source, pipeline and stage are read and written; whether the deal is open, won or lost
   follows its stage and is read only. Its contacts are its contact roles, the primary contact first; writing the list
   adds and removes roles to match it and makes the first contact primary, in one call that changes everything or
   nothing. At most 200 contacts can be added, and 200 removed, in one write. A name and a close date are required to
-  create one; the probability cannot be cleared, because an emptied one becomes that of the stage. A deal created with no stage starts in the first open stage. The amount of an opportunity with products is
+  create one; the probability cannot be cleared, because an emptied one becomes that of the stage. A deal created with no stage starts in the first open stage
+  of its pipeline. The amount of an opportunity with products is
   the total of its products, so a write to it is refused. Every other field of the opportunity, standard or custom, is
   in `customFields`. A deleted deal goes to the Recycle Bin. Search finds deals by
   exact name.
@@ -185,9 +186,11 @@ a limit is used up reads as `quota_exhausted`.
 - Deleted records: every object above lists the records deleted in the last 15 days, oldest deletion first, with the
   record a deleted company, contact or lead was merged into. When the Recycle Bin has been emptied the list goes back
   less far, and a request from before that time is refused, naming the time from which records can be listed.
-- Pipelines: list and get. Salesforce sets the stages a deal can use per sales process; this connector does not read
-  sales processes yet, so it gives one pipeline, `default`, named "Opportunity stages", with every active stage in
-  order. Each stage's id is its API name.
+- Pipelines: list and get. Each active record type of the opportunity is a pipeline, with the stages of its sales process
+  in order. One more, `default`, named "Opportunity stages", has every active stage and holds the deals without a record
+  type; an org without record types has only this one. A record type that the connected user cannot use is archived:
+  Salesforce refuses to put a deal in it. `default` is archived when the user has a default record type, because Salesforce
+  then gives every deal a record type. Each stage's id is its API name.
 - Records that changed meanwhile: every record but an email has a `version`, the time of its last change. An update or a
   delete with an older `expectedVersion` returns `conflict` and changes nothing. Salesforce compares whole seconds, so a
   second change within the same second is not noticed.

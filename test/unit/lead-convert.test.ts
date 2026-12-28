@@ -1,4 +1,4 @@
-import { LeadConvert, RemoteId } from '@gimble/server';
+import { FieldDefinition, LeadConvert, RemoteId } from '@gimble/server';
 import { type Classifier, fail, type HttpClient, type HttpRequest, parseJson } from '@gimble/server/connector';
 import { describe, expect, it } from 'vitest';
 import { convertLead } from '../../src/lead-convert.js';
@@ -12,6 +12,7 @@ const found = (...records: object[]) => JSON.stringify({ totalSize: records.leng
 const openLead = found({ IsConverted: false });
 const statuses = found({ ApiName: 'Closed - Converted' });
 const stages = found({ Id: '1', ApiName: 'Proposal', IsClosed: false, IsWon: false, SortOrder: 1 });
+const noTypes = JSON.stringify({ recordTypeInfos: [] });
 const result = (inner: string) => `<e:Envelope><e:Body><result>${inner}</result></e:Body></e:Envelope>`;
 const made = (dealId = '<opportunityId xsi:nil="true"/>') =>
   result(`<accountId>${company}</accountId><contactId>${contact}</contactId>${dealId}<success>true</success>`);
@@ -81,7 +82,7 @@ describe('converting a lead', () => {
   });
 
   it('converts into existing records with a deal, then writes the stage and the close date', async () => {
-    const { ctx, sent } = answering(openLead, stages, statuses, withDeal, '');
+    const { ctx, sent } = answering(openLead, statuses, withDeal, '');
     const input = convert({
       contact: { mode: 'existing', id: contact },
       company: { mode: 'existing', id: company },
@@ -89,17 +90,24 @@ describe('converting a lead', () => {
       ownerId: '005000000000001AAA',
     });
     expect(await convertLead(ctx, id, input)).toMatchObject({ ok: true, value: { dealId: deal } });
-    expect(envelopeOf(sent[3], ctx)).toContain(
+    expect(envelopeOf(sent[2], ctx)).toContain(
       `<accountId>${company}</accountId><contactId>${contact}</contactId>` +
         '<convertedStatus>Closed - Converted</convertedStatus><doNotCreateOpportunity>false</doNotCreateOpportunity>' +
         `<leadId>${id}</leadId><opportunityName>A &amp; B &lt;&quot;new&quot;&gt;</opportunityName>` +
         '<ownerId>005000000000001AAA</ownerId>',
     );
-    expect(sent[4]).toMatchObject({
+    expect(sent[3]).toMatchObject({
       method: 'PATCH',
       url: `${instanceUrl}/services/data/v67.0/sobjects/Opportunity/${deal}`,
       body: { value: { StageName: 'Proposal', CloseDate: '2026-06-30' } },
     });
+  });
+
+  it('puts the deal in the first open stage of the pipeline given', async () => {
+    const { ctx, sent } = answering(openLead, stages, noTypes, statuses, withDeal, '');
+    const input = convert({ deal: { name: 'x', pipelineId: 'default' } });
+    expect(await convertLead(ctx, id, input)).toMatchObject({ ok: true });
+    expect(sent[5]?.body).toMatchObject({ value: { StageName: 'Proposal' } });
   });
 
   it('names the records it made when the deal cannot be finished, or when no contact is named', async () => {
@@ -123,34 +131,48 @@ describe('converting a lead', () => {
     const got = [
       await convertLead(ctx, id, convert({ company: { mode: 'none' } })),
       await convertLead(ctx, id, convert({ contact: { mode: 'existing', id: contact } })),
-      await convertLead(ctx, id, convert({ deal: { name: 'x', pipelineId: 'other' } })),
       await convertLead(ctx, RemoteId.parse('x'), convert({})),
     ];
-    expect(got.map((one) => one.ok || one.error.code)).toEqual([
-      'unsupported',
-      'validation_failed',
-      'validation_failed',
-      'not_found',
-    ]);
+    expect(got.map((one) => one.ok || one.error.code)).toEqual(['unsupported', 'validation_failed', 'not_found']);
     expect(sent).toEqual([]);
   });
 
-  it('stops before the conversion when the lead, the stage or a converted status is not there', async () => {
-    const staged = convert({ deal: { name: 'x', stageId: 'Gone' } });
+  it('stops before the conversion when the lead, the pipeline or a converted status is not there', async () => {
+    const placed = convert({ deal: { name: 'x', pipelineId: 'gone' } });
     const cases = [
       [[found()], convert({}), 'not_found'],
       [[found({ IsConverted: true })], convert({}), 'conflict'],
-      [[openLead, stages], staged, 'validation_failed'],
+      [[openLead, stages, noTypes], placed, 'validation_failed'],
       [[openLead, found()], convert({}), 'rejected'],
       [['Fault'], convert({}), 'unavailable'],
       [[openLead, 'Fault'], convert({}), 'unavailable'],
-      [[openLead, 'Fault'], staged, 'unavailable'],
+      [[openLead, 'Fault'], placed, 'unavailable'],
     ] as const;
     for (const [answers, input, code] of cases) {
       const { ctx, sent } = answering(...answers);
       expect(await convertLead(ctx, id, input)).toMatchObject({ ok: false, error: { code } });
       expect(sent.every(({ method }) => method === 'GET')).toBe(true);
     }
+  });
+
+  it('refuses the pipeline for deals without a record type when the user has a default one', async () => {
+    const recordTypeId = '012000000000001AAA';
+    const type = {
+      recordTypeId,
+      name: 'R',
+      active: true,
+      available: true,
+      defaultRecordTypeMapping: true,
+      master: false,
+    };
+    const { ctx, sent } = answering(openLead, JSON.stringify({ recordTypeInfos: [type] }));
+    const key = { objectType: 'deal', key: 'RecordTypeId', label: 'R', type: 'reference', custom: false };
+    const definition = FieldDefinition.parse({ ...key, required: false, readOnly: false });
+    const fields = { ...ctx.fields, definitions: async () => ({ ok: true as const, value: [definition] }) };
+    const input = convert({ deal: { name: 'x', pipelineId: 'default', stageId: 'Proposal' } });
+    const got = await convertLead({ ...ctx, fields }, id, input);
+    expect(got).toMatchObject({ ok: false, error: { issues: [{ path: 'deal.pipelineId' }] } });
+    expect(sent).toHaveLength(2);
   });
 
   it('says why the conversion or the call was refused', async () => {

@@ -60,14 +60,19 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     `contactIds` sends the opportunity alone, as before. `outcome` from the opportunity's `IsClosed` and `IsWon`, which
     follow its stage. `stageId` is `StageName`, `name` `Name`, `closeDate` `CloseDate` (both required on create and not
     clearable), `amount` `Amount`, `probability` `Probability` (not clearable: an emptied one becomes that of the stage), `companyId` `AccountId`, `ownerId` `OwnerId`, `source`
-    `LeadSource`. `pipelineId` is always the one pipeline and is not sent. A create with no stage reads the stages and
-    starts the deal in the first open one; with none open it is `validation_failed`. `amount` is read only when the
+    `LeadSource`. `pipelineId` is `RecordTypeId`, and `default` when that is empty; it is not sent to an org that has no such
+    field. A create with no stage reads the pipelines and starts the deal in the first open stage of the one given or of
+    the default one; with none open it is `validation_failed`. `amount` is read only when the
     opportunity has line items (the vendor ignores writes to it then): an update that changes or clears it first reads
     `HasOpportunityLineItem`, and a write returns `validation_failed`. `lostReason` and `closedAt` are not readable:
     there is no standard field for either, and `CloseDate` is a date. Status is not readable.
-  - pipeline: one pipeline per sales process. Until reading sales processes is settled, one pipeline with id
-    `default`, named "Opportunity stages", with every active `OpportunityStage` in `SortOrder`, read in one query (more
-    than one page is `unsupported`), and a README note saying so. A stage's id is its `ApiName`, the value an
+  - pipeline: one per active record type of the opportunity, from `recordTypeInfos` of its describe, because a sales
+    process belongs to a record type and a deal holds its record type, not its process. Its stages are the values of
+    `ui-api/object-info/Opportunity/picklist-values/<record type id>/StageName`, one call per record type, joined with the
+    active `OpportunityStage` rows for the outcome and the probability. One more, `default`, named "Opportunity stages",
+    has every active stage in `SortOrder` and holds the deals without a record type (more than one page of stages is
+    `unsupported`). A record type with `available` false is archived, and so is `default` when the user has a default
+    record type: a write that puts a deal in it is `validation_failed`, and one for a deal that is in it leaves it there. A stage's id is its `ApiName`, the value an
     opportunity's `StageName` holds; its name is `MasterLabel`; its probability is `DefaultProbability`.
   - task: `Task` rows matching `(TaskSubtype = null OR TaskSubtype != 'Call')`, with the null branch written out
     because the SOQL reference does not say whether `!=` matches null. Every query, read-back, update and delete is
@@ -213,3 +218,10 @@ connect/organization`, because no object of an org with one currency holds it (s
   `ui-api/object-info/Opportunity/picklist-values/<record type id>/StageName`.
 - Picklists: a field that is not restricted, and some standard ones (`ValidatedFromAddress` of an email), hold values that
   are not among their options. A read leaves such a value out, because the unified model gives only keys of options.
+- Sales processes, seen in an org with two record types on 2026-12-27: the API enforces no stage. It takes one of another
+  process, and a name that no process has, with 204. A record type the user cannot use is refused: with
+  `INVALID_CROSS_REFERENCE_KEY` on a create, and `INSUFFICIENT_ACCESS_ON_CROSS_REFERENCE_ENTITY` on a change. A record type
+  can be made available through a permission set. The stages of a record type can be read when it is not available.
+- A user with a default record type cannot make a deal without one, seen on 2026-12-28: a create without a record type gets
+  the default one, a create with an empty one is refused with `INVALID_CROSS_REFERENCE_KEY`, and a change to an empty one
+  answers 204 and gives the default one.

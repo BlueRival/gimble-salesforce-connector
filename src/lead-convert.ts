@@ -1,17 +1,26 @@
 // The conversion of a lead, which only the SOAP API has: see vendor/convert.ts. Also written from:
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/ (the Object Reference),
 // page sforce_api_objects_leadstatus.htm (IsConverted marks the statuses a converted lead can have)
-// Seen in an org on 2026-12-27: a new deal starts in the first stage and closes at the end of the quarter, so a stage
-// or a close date is written after the conversion. A lead always gets a company. An existing contact needs its company.
-import { type LeadConvert, type LeadConvertResult, type RecordRef, RemoteId } from '@gimble/server';
+// Seen in an org on 2026-12-27: a new deal starts in the first stage and closes at the end of the quarter, so its
+// place and its close date are written after the conversion. A lead always gets a company. An existing contact needs
+// its company.
+import {
+  DealUpdate,
+  type JsonObject,
+  type LeadConvert,
+  type LeadConvertResult,
+  type RecordRef,
+  RemoteId,
+} from '@gimble/server';
 import { type CallContext, fail, type Outcome } from '@gimble/server/connector';
 import { z } from 'zod';
 import { rest, salesforceId, soapUrl } from './api.js';
 import { classify, classifyConvert, messages } from './classify.js';
-import { pipelineId } from './map/pipeline.js';
+import { firstPlace, plainPlace } from './deal.js';
+import { dealSent } from './map/deal.js';
 import { entry, invalid } from './map/record.js';
-import { activeStages } from './pipeline.js';
 import { queryFirst, read } from './query.js';
+import { viewOf } from './records.js';
 import { type ConvertField, convertedIds, convertEnvelope } from './vendor/convert.js';
 
 const operation = 'lead.convert';
@@ -20,15 +29,12 @@ const Status = z.looseObject({ ApiName: z.string().min(1) });
 const statusQuery = 'SELECT ApiName FROM LeadStatus WHERE IsConverted = true ORDER BY SortOrder LIMIT 1';
 
 /** Why the targets given are none this CRM can convert into, or nothing when they are. */
-function refusedTargets({ contact, company, deal }: LeadConvert) {
+function refusedTargets({ contact, company }: LeadConvert) {
   if (company.mode === 'none') {
     return fail('unsupported', 'This CRM converts a lead with a company only. Create one, or give an existing one.');
   }
   if (contact.mode === 'existing' && company.mode === 'create') {
     return invalid('company', 'This CRM converts into an existing contact only with the company of that contact.');
-  }
-  if (deal?.pipelineId !== undefined && deal.pipelineId !== pipelineId) {
-    return invalid('deal.pipelineId', 'There is no such pipeline.');
   }
   return undefined;
 }
@@ -44,14 +50,23 @@ async function open(ctx: CallContext, id: RemoteId): Promise<Outcome<void>> {
     : { ok: true, value: undefined };
 }
 
-/** Whether the stage given for the deal is one of the org, checked before the lead is converted. */
-async function stageThere(ctx: CallContext, stageId: RemoteId | undefined): Promise<Outcome<void>> {
-  if (stageId === undefined) return { ok: true, value: undefined };
-  const stages = await activeStages(ctx, operation);
-  if (!stages.ok) return stages;
-  return stages.value.some(({ ApiName }) => ApiName === stageId)
-    ? { ok: true, value: undefined }
-    : invalid('deal.stageId', 'There is no such stage.');
+/**
+ * The fields to write to the new deal, which the conversion takes no value for: its place and its close date. A
+ * pipeline without a stage is its first open stage.
+ */
+async function dealFields(ctx: CallContext, { deal }: LeadConvert): Promise<Outcome<JsonObject>> {
+  if (deal === undefined) return { ok: true, value: {} };
+  const { pipelineId, stageId, closeDate } = deal;
+  const allowed = await plainPlace(ctx, { operation, pipelineId, prefix: 'deal.' });
+  if (!allowed.ok) return allowed;
+  const place =
+    pipelineId !== undefined && stageId === undefined
+      ? await firstPlace(ctx, { operation, pipelineId, prefix: 'deal.' })
+      : { ok: true as const, value: { ...entry('pipelineId', pipelineId), ...entry('stageId', stageId) } };
+  if (!place.ok) return place;
+  const view = await viewOf(ctx, 'deal');
+  if (!view.ok) return view;
+  return dealSent(DealUpdate.parse({ ...place.value, ...entry('closeDate', closeDate) }), view.value, []);
 }
 
 /** The status a converted lead gets: the first of those the org has for it. */
@@ -63,16 +78,21 @@ async function convertedStatus(ctx: CallContext): Promise<Outcome<string>> {
     : { ok: true, value: status.value.ApiName };
 }
 
-/** Checks everything that can be checked before the conversion, which cannot be undone, and gives its status. */
-async function prepared(ctx: CallContext, id: RemoteId, input: LeadConvert): Promise<Outcome<string>> {
+interface Prepared {
+  readonly status: string;
+  readonly dealBody: JsonObject;
+}
+
+/** Checks and reads everything that can be before the conversion, which cannot be undone. */
+async function prepared(ctx: CallContext, id: RemoteId, input: LeadConvert): Promise<Outcome<Prepared>> {
   const refused = refusedTargets(input);
   if (refused !== undefined) return refused;
-  const checks = [() => open(ctx, id), () => stageThere(ctx, input.deal?.stageId)];
-  for (const check of checks) {
-    const passed = await check();
-    if (!passed.ok) return passed;
-  }
-  return convertedStatus(ctx);
+  const lead = await open(ctx, id);
+  if (!lead.ok) return lead;
+  const dealBody = await dealFields(ctx, input);
+  if (!dealBody.ok) return dealBody;
+  const status = await convertedStatus(ctx);
+  return status.ok ? { ok: true, value: { status: status.value, dealBody: dealBody.value } } : status;
 }
 
 const idOf = (target: LeadConvert['contact'] | LeadConvert['company']) =>
@@ -124,9 +144,8 @@ const madeOf = ({ contact, company, deal }: Ids, input: LeadConvert): readonly R
   ...(deal === undefined ? [] : [{ objectType: 'deal', id: deal } as const]),
 ];
 
-/** Writes the stage and the close date of the new deal, which the conversion takes no value for. */
-async function finishDeal(ctx: CallContext, id: RemoteId | undefined, { deal }: LeadConvert): Promise<Outcome<void>> {
-  const value = { ...entry('StageName', deal?.stageId), ...entry('CloseDate', deal?.closeDate) };
+/** Writes to the new deal what the conversion takes no value for. */
+async function finishDeal(ctx: CallContext, id: RemoteId | undefined, value: JsonObject): Promise<Outcome<void>> {
   if (id === undefined || Object.keys(value).length === 0) return { ok: true, value: undefined };
   const target = read(rest(ctx.credentials, `sobjects/Opportunity/${id}`), operation);
   const done = await ctx.http.text({ ...target, method: 'PATCH', body: { kind: 'json', value } }, classify);
@@ -139,16 +158,17 @@ export async function convertLead(
   input: LeadConvert,
 ): Promise<Outcome<LeadConvertResult>> {
   if (salesforceId.exec(id) === null) return fail('not_found', messages[404]);
-  const status = await prepared(ctx, id, input);
-  if (!status.ok) return status;
-  const done = await converted(ctx, fieldsOf(id, input, status.value));
+  const ready = await prepared(ctx, id, input);
+  if (!ready.ok) return ready;
+  const { status, dealBody } = ready.value;
+  const done = await converted(ctx, fieldsOf(id, input, status));
   if (!done.ok) return done;
   const { contact, company, deal } = done.value;
   const partial = madeOf(done.value, input);
   if (contact === undefined) {
     return fail('response_invalid', 'The CRM did not name the contact of this lead.', { partial });
   }
-  const finished = await finishDeal(ctx, deal, input);
+  const finished = await finishDeal(ctx, deal, dealBody);
   if (!finished.ok) return { ...finished, error: { ...finished.error, partial } };
   return { ok: true, value: { contactId: contact, ...entry('companyId', company), ...entry('dealId', deal) } };
 }

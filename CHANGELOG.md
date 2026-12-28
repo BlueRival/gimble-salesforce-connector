@@ -1,5 +1,11 @@
 # Change log
 
+## 0.0.16 - 2026-12-28
+
+- Each active record type of the opportunity is a pipeline, with the stages of its sales process.
+- A deal reads and writes its pipeline, and converting a lead takes a pipeline.
+- The pipeline `default` is archived for a user with a default record type, because Salesforce then gives every deal a record type.
+
 ## 0.0.15 - 2026-12-27
 
 - Added: conversion of leads.

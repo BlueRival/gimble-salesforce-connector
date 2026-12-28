@@ -2,7 +2,7 @@
   "source": "https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_opportunitystage.htm",
   "operation": "get",
   "input": {
-    "id": "default"
+    "id": "012000000000002AAA"
   },
   "request": {
     "method": "GET",
@@ -69,6 +69,120 @@
             "IsWon": false,
             "DefaultProbability": 0,
             "SortOrder": 4
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "name": "Opportunity",
+        "recordTypeInfos": [
+          {
+            "active": true,
+            "available": true,
+            "defaultRecordTypeMapping": true,
+            "developerName": "New_business",
+            "master": false,
+            "name": "New business",
+            "recordTypeId": "012000000000001AAA",
+            "urls": {
+              "layout": "/services/data/v67.0/sobjects/Opportunity/describe/layouts/012000000000001AAA"
+            }
+          },
+          {
+            "active": true,
+            "available": false,
+            "defaultRecordTypeMapping": false,
+            "developerName": "Renewals",
+            "master": false,
+            "name": "Renewals",
+            "recordTypeId": "012000000000002AAA",
+            "urls": {
+              "layout": "/services/data/v67.0/sobjects/Opportunity/describe/layouts/012000000000002AAA"
+            }
+          },
+          {
+            "active": false,
+            "available": false,
+            "defaultRecordTypeMapping": false,
+            "developerName": "Old_process",
+            "master": false,
+            "name": "Old process",
+            "recordTypeId": "012000000000003AAA",
+            "urls": {
+              "layout": "/services/data/v67.0/sobjects/Opportunity/describe/layouts/012000000000003AAA"
+            }
+          },
+          {
+            "active": true,
+            "available": true,
+            "defaultRecordTypeMapping": false,
+            "developerName": "Master",
+            "master": true,
+            "name": "Master",
+            "recordTypeId": "012000000000000AAA",
+            "urls": {
+              "layout": "/services/data/v67.0/sobjects/Opportunity/describe/layouts/012000000000000AAA"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "controllerValues": {},
+        "defaultValue": null,
+        "eTag": "0",
+        "url": "/services/data/v67.0/ui-api/object-info/Opportunity/picklist-values/012000000000001AAA/StageName",
+        "values": [
+          {
+            "attributes": null,
+            "label": "Prospecting",
+            "validFor": [],
+            "value": "Prospecting"
+          },
+          {
+            "attributes": null,
+            "label": "Closed Won",
+            "validFor": [],
+            "value": "Closed Won"
+          },
+          {
+            "attributes": null,
+            "label": "Closed Lost",
+            "validFor": [],
+            "value": "Closed Lost"
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "controllerValues": {},
+        "defaultValue": null,
+        "eTag": "0",
+        "url": "/services/data/v67.0/ui-api/object-info/Opportunity/picklist-values/012000000000002AAA/StageName",
+        "values": [
+          {
+            "attributes": null,
+            "label": "Negotiation/Review",
+            "validFor": [],
+            "value": "Negotiation/Review"
+          },
+          {
+            "attributes": null,
+            "label": "Closed Won",
+            "validFor": [],
+            "value": "Closed Won"
+          },
+          {
+            "attributes": null,
+            "label": "Closed Lost",
+            "validFor": [],
+            "value": "Closed Lost"
           }
         ]
       }
