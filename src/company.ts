@@ -45,7 +45,7 @@ export const companyFeatures: FeatureOf<'company'> = {
   deletedWindowDays,
   fields: {
     name: { ...readWrite, requiredOnCreate: true, clearable: false },
-    domain: readOnly,
+    domain: { ...readWrite, writtenThrough: 'website' },
     website: readWrite,
     industry: readWrite,
     description: readWrite,

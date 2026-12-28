@@ -6,7 +6,7 @@
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/system_fields.htm
 // (CreatedDate, SystemModstamp)
 import { Company, type CompanyUpdate, Decimal, type JsonObject } from '@gimble/server';
-import { normalizeDomain, type Outcome } from '@gimble/server/connector';
+import { domainToWebsite, normalizeDomain, type Outcome } from '@gimble/server/connector';
 import type { SObject } from '../vendor/sobject.js';
 import { accountPoints, accountUnified } from './account.js';
 import {
@@ -87,7 +87,10 @@ function detailsSent(changes: CompanyUpdate): Part {
 }
 
 /** The account fields to send for a create or an update of a company. The fields to clear are emptied first. */
-export function accountSent(changes: CompanyUpdate, view: View, clear: readonly string[] = []): Outcome<JsonObject> {
+export function accountSent(given: CompanyUpdate, view: View, emptied: readonly string[] = []): Outcome<JsonObject> {
+  const written = domainToWebsite({ changes: given, clear: emptied });
+  if (!written.ok) return written;
+  const { changes, clear } = written.value;
   return joinParts([
     { ok: true, value: clearedSent(accountUnified, clear, view) },
     detailsSent(changes),

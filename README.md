@@ -119,7 +119,8 @@ a limit is used up reads as `quota_exhausted`.
   and written. Every other field of the account, standard or custom, is in `customFields`. Salesforce keeps one work
   number, one fax number, one billing address and one shipping address on an account, so a write with more, or with a
   phone of another kind, is refused. An address of another kind goes to the first of the two places that is free. A deleted account goes to the Recycle Bin.
-  Search finds accounts by exact name, and by domain: the accounts whose website has that domain, with or without
+  The domain is that of the website, and a domain that is written becomes the website: Salesforce has one field for
+  both. Search finds accounts by exact name, and by domain: the accounts whose website has that domain, with or without
   `www.`, in any case. Search reads the records directly, so a change is found at once.
 - Contacts: list, get, create, update and delete. First and last name, title, company (the contact's account), owner,
   birthday, email, phones and the mailing and other addresses are read and written; the full name is read only, and
