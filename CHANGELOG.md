@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.20 - 2026-12-28
+
+- Deals: `closedAt`, read only.
+
 ## 0.0.19 - 2026-12-28
 
 - Companies: the domain can be written. It is kept in the website.
