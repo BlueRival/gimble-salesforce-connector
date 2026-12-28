@@ -146,7 +146,7 @@ a limit is used up reads as `quota_exhausted`.
   records that were made. An owner is given to new records only. A conversion cannot be undone.
 - Deals: list, get, create, update and delete, from opportunities. Name, amount, probability, close date, company (the
   opportunity's account), owner, lead source, pipeline and stage are read and written; whether the deal is open, won or lost
-  follows its stage and is read only. Its contacts are its contact roles, the primary contact first; writing the list
+  follows its stage and is read only. `closedAt` is when a closed deal came to its stage, read only. Its contacts are its contact roles, the primary contact first; writing the list
   adds and removes roles to match it and makes the first contact primary, in one call that changes everything or
   nothing. At most 200 contacts can be added, and 200 removed, in one write. A name and a close date are required to
   create one; the probability cannot be cleared, because an emptied one becomes that of the stage. A deal created with no stage starts in the first open stage

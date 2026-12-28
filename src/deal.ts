@@ -184,7 +184,7 @@ export const dealFeatures: FeatureOf<'deal'> = {
     pipelineId: kept,
     stageId: kept,
     outcome: readOnly,
-    closedAt: unreadable,
+    closedAt: readOnly,
     contactIds: readWrite,
     status: readOnly,
   },

@@ -64,8 +64,11 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     field. A create with no stage reads the pipelines and starts the deal in the first open stage of the one given or of
     the default one; with none open it is `validation_failed`. `amount` is read only when the
     opportunity has line items (the vendor ignores writes to it then): an update that changes or clears it first reads
-    `HasOpportunityLineItem`, and a write returns `validation_failed`. `lostReason` and `closedAt` are not readable:
-    there is no standard field for either, and `CloseDate` is a date. `status` is always `active`.
+    `HasOpportunityLineItem`, and a write returns `validation_failed`. `lostReason` is not readable:
+    there is no standard field for it. `closedAt` (settled 2026-12-28 on an org) is `LastStageChangeDate` of a closed deal, which
+    is also the moment a won deal became lost. That field is empty until the first change of stage, so a deal created
+    closed gives the time of the first row of its `OpportunityHistories`, when that row has the stage the deal has. When it has another
+    stage, the change is older than the field and `closedAt` is absent. `CloseDate` is a date people edit. `status` is always `active`.
   - pipeline: one per active record type of the opportunity, from `recordTypeInfos` of its describe, because a sales
     process belongs to a record type and a deal holds its record type, not its process. Its stages are the values of
     `ui-api/object-info/Opportunity/picklist-values/<record type id>/StageName`, one call per record type, joined with the

@@ -29,7 +29,9 @@ const cache: FieldCache = {
 const id = RemoteId.parse('006000000000001AAA');
 const record = { Id: id, Name: 'Example renewal', StageName: 'Prospecting', OpportunityContactRoles: null };
 const one = (row: object) => ({ totalSize: 1, done: true, records: [row] });
-const columns = 'Id, Name, Amount, StageName, (SELECT ContactId, IsPrimary FROM OpportunityContactRoles)';
+const columns =
+  'Id, Name, Amount, StageName, (SELECT ContactId, IsPrimary FROM OpportunityContactRoles), ' +
+  '(SELECT StageName, CreatedDate FROM OpportunityHistories ORDER BY CreatedDate LIMIT 1)';
 const stageQuery =
   'SELECT Id, ApiName, MasterLabel, IsClosed, IsWon, DefaultProbability, SortOrder FROM OpportunityStage' +
   ' WHERE IsActive = true ORDER BY SortOrder';
