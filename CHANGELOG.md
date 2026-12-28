@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.17 - 2026-12-28
+
+- Contacts and leads are found by their exact full name.
+
 ## 0.0.16 - 2026-12-28
 
 - Each active record type of the opportunity is a pipeline, with the stages of its sales process.
