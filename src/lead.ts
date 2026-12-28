@@ -9,7 +9,7 @@ import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.j
 import { convertLead } from './lead-convert.js';
 import { leadColumns, leadOf, leadSent } from './map/lead.js';
 import { editOf, recordHandlers } from './records.js';
-import { emailOfPerson, phoneOfPerson, searchBy } from './search.js';
+import { emailOfPerson, nameMatch, phoneOfPerson, searchBy } from './search.js';
 
 const handlers = recordHandlers<Lead, LeadUpdate>({
   objectType: 'lead',
@@ -28,14 +28,14 @@ export const leads: LeadHandler = {
   delete: handlers.remove,
   listDeleted: handlers.listDeleted,
   convert: convertLead,
-  search: searchBy(handlers.search, { email: emailOfPerson, phone: phoneOfPerson }),
+  search: searchBy(handlers.search, { email: emailOfPerson, name: nameMatch, phone: phoneOfPerson }),
 };
 
 const required = { ...readWrite, requiredOnCreate: true, clearable: false };
 
 export const leadFeatures: FeatureOf<'lead'> = {
   modifiedSince: 'best_effort',
-  searchFields: ['email', 'phone'],
+  searchFields: ['email', 'phone', 'name'],
   searchConsistency: 'immediate',
   customFields: true,
   optimisticConcurrency: true,

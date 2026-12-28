@@ -162,8 +162,9 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
   `201.555.0146` at once, while SOSL in phone fields found none of them minutes after they were created. Such a `LIKE`
   uses no index, so it reads every contact or lead of the org; company domain by SOQL `LIKE` on `Website`, with the
   normalized domain anywhere in it and `%` and `_` escaped, filtered by the domain normalizer; names by SOQL equality,
-  filtered by the name normalizer, because SOQL compares text without case. Built so far: companies by name and domain, contacts and leads by email
-  and phone, users by email, deals by name, all `immediate`.
+  filtered by the name normalizer, because SOQL compares text without case. `Name` of a contact and a lead is made of the
+  name parts, and an org's describe gives it as `filterable` (seen on 2026-12-28). Built so far: companies by name and
+  domain, contacts and leads by email, phone and name, users by email, deals by name, all `immediate`.
 - Concurrency: `optimisticConcurrency: true` for every record but an email, whose fields nobody can change. The version
   is `LastModifiedDate`, sent as `If-Unmodified-Since`, which counts whole seconds. Seen in an org on 2026-12-27, on
   accounts, contacts, leads, opportunities, tasks, events and notes: an update with an older time answers 412, alone and

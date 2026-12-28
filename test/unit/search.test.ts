@@ -91,8 +91,21 @@ it('leaves out a user without an address', async () => {
   expect(idsOf((await run(users.search, email, [rows(nobody)])).got)).toEqual([[], next]);
 });
 
-describe('the search of deals by name', () => {
-  it('keeps only the exact name', async () => {
+describe('the searches by name', () => {
+  it.each([
+    { name: 'contact', search: contacts.search, prefix: '003', from: 'Contact' },
+    { name: 'lead', search: leads.search, prefix: '00Q', from: 'Lead' },
+  ] as const)('finds a $name by exactly the full name', async ({ name, search, prefix, from }) => {
+    const [first, second] = [`${prefix}000000000001AAA`, `${prefix}000000000002AAA`];
+    const named = (id: string, Name: string) => ({ ...at(id, 'ada@example.com'), Name });
+    const found = rows(named(first, "Ada O'Neil"), named(second, "ADA O'NEIL"));
+    const { got, sent } = await run(search, { field: 'name', value: " Ada O'Neil " }, [found]);
+    expect(sent[0]?.operation).toBe(`${name}.search`);
+    expect(sent[0]?.query?.['q']).toContain(` FROM ${from} WHERE Name = 'Ada O\\'Neil' ORDER BY Id`);
+    expect(idsOf(got)).toEqual([[first], next]);
+  });
+
+  it('keeps only the deals of exactly the name', async () => {
     const found = rows(deal('006000000000001AAA', 'Renewal'), deal('006000000000002AAA', 'RENEWAL'));
     const { got, sent } = await run(deals.search, { field: 'name', value: ' Renewal ' }, [found]);
     expect(sent[0]?.query?.['q']).toContain(" FROM Opportunity WHERE Name = 'Renewal' ORDER BY Id");
