@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.18 - 2026-12-28
+
+- Companies, contacts, leads and deals report their status.
+
 ## 0.0.17 - 2026-12-28
 
 - Contacts and leads are found by their exact full name.
