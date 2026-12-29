@@ -1,4 +1,4 @@
-import { MeetingAttendee } from '@gimble/server';
+import { MeetingAttendee } from '@gimble/core';
 import { describe, expect, it } from 'vitest';
 import { attendeesOf, attendeeWrites } from '../../src/map/attendees.js';
 import { SObject } from '../../src/vendor/sobject.js';

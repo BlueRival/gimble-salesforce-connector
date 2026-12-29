@@ -2,7 +2,7 @@
 // https://developer.salesforce.com/docs/atlas.en-us.soql_sosl.meta/soql_sosl/
 // sforce_api_calls_soql_select_comparisonoperators.htm (= and LIKE on text ignore case, so the rows a query finds are
 // checked again for the exact value)
-import type { Page, SearchField, SearchQuery } from '@gimble/server';
+import type { Page, SearchField, SearchQuery } from '@gimble/core';
 import {
   type CallContext,
   fail,
@@ -10,7 +10,7 @@ import {
   normalizeName,
   type Outcome,
   phoneDigits,
-} from '@gimble/server/connector';
+} from '@gimble/core/connector';
 import type { View } from './map/record.js';
 import { soqlText } from './soql.js';
 

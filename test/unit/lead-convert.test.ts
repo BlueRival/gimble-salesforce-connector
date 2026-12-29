@@ -1,5 +1,5 @@
-import { FieldDefinition, LeadConvert, RemoteId } from '@gimble/server';
-import { type Classifier, fail, type HttpClient, type HttpRequest, parseJson } from '@gimble/server/connector';
+import { FieldDefinition, LeadConvert, RemoteId } from '@gimble/core';
+import { type Classifier, fail, type HttpClient, type HttpRequest, parseJson } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { convertLead } from '../../src/lead-convert.js';
 import { callContext, instanceUrl } from './http.js';

@@ -11,8 +11,8 @@ import {
   type LeadConvertResult,
   type RecordRef,
   RemoteId,
-} from '@gimble/server';
-import { type CallContext, fail, type Outcome } from '@gimble/server/connector';
+} from '@gimble/core';
+import { type CallContext, fail, type Outcome } from '@gimble/core/connector';
 import { z } from 'zod';
 import { rest, salesforceId, soapUrl } from './api.js';
 import { classify, classifyConvert, messages } from './classify.js';

@@ -5,8 +5,8 @@
 // which also reads records that were deleted or merged away, until they leave the recycle bin)
 // https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/resources_composite_composite_post.htm (a
 // subrequest may be a query)
-import type { Page } from '@gimble/server';
-import { type FieldsContext, fail, type HttpRequest, type Outcome } from '@gimble/server/connector';
+import type { Page } from '@gimble/core';
+import { type FieldsContext, fail, type HttpRequest, type Outcome } from '@gimble/core/connector';
 import type { z } from 'zod';
 import { given, rest, restPath } from './api.js';
 import { classify } from './classify.js';

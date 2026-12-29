@@ -1,5 +1,5 @@
-import { FieldDefinition, Instant, NoteCreate, NoteUpdate, RemoteId } from '@gimble/server';
-import { type FieldCache, type ObjectFeatures, TenantSettings } from '@gimble/server/connector';
+import { FieldDefinition, Instant, NoteCreate, NoteUpdate, RemoteId } from '@gimble/core';
+import { type FieldCache, type ObjectFeatures, TenantSettings } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { contentDefinition } from '../../src/map/enhanced-note.js';
 import { narrowNotes, noteFeatures, notes } from '../../src/note.js';

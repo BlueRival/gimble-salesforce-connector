@@ -4,8 +4,8 @@
 // a deleted account goes to the Recycle Bin and can be undeleted)
 // https://developer.salesforce.com/docs/atlas.en-us.soql_sosl.meta/soql_sosl/
 // sforce_api_calls_soql_select_comparisonoperators.htm (LIKE matches a domain anywhere in the website)
-import type { Company, CompanyCreate, CompanyUpdate } from '@gimble/server';
-import { type FeatureOf, normalizeDomain, type ObjectHandler } from '@gimble/server/connector';
+import type { Company, CompanyCreate, CompanyUpdate } from '@gimble/core';
+import { type FeatureOf, normalizeDomain, type ObjectHandler } from '@gimble/core/connector';
 import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
 import { accountSent, companyOf } from './map/company.js';
 import { editOf, recordHandlers } from './records.js';

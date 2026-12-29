@@ -2,7 +2,7 @@
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/
 // sforce_api_objects_opportunitycontactrole.htm (OpportunityId, ContactId and IsPrimary; each opportunity has only
 // one primary contact; create, update and delete)
-import type { Outcome } from '@gimble/server/connector';
+import type { Outcome } from '@gimble/core/connector';
 import { z } from 'zod';
 import { changing, collectionLimit, creating, removing, type Subrequest } from '../composite.js';
 import { invalid } from './record.js';

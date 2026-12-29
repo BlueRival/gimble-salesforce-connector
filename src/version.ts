@@ -5,7 +5,7 @@
 // (LastModifiedDate)
 // Seen in an org: a delete with that header fails with 500, so a delete goes in one composite call behind a change of
 // nothing that has the condition (records.ts).
-import type { Outcome } from '@gimble/server/connector';
+import type { Outcome } from '@gimble/core/connector';
 import { invalid } from './map/record.js';
 
 /** The column that holds the time of the last change, which is the version of a record. */

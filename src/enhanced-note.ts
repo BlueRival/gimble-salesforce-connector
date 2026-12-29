@@ -10,7 +10,7 @@
 // `hasErrors` can be true when every record is there; the object has no SystemModstamp and no delete log; a change of a
 // note ignores If-Unmodified-Since, and a change of nothing on its document heeds it; the time of the last change stays
 // when only the links change; a change of the text without the title makes the title the word "null".
-import type { ListQuery, Note, NoteCreate, NoteUpdate, Page, RemoteId } from '@gimble/server';
+import type { ListQuery, Note, NoteCreate, NoteUpdate, Page, RemoteId } from '@gimble/core';
 import {
   type CallContext,
   type DeletedQuery,
@@ -18,7 +18,7 @@ import {
   type HttpRequest,
   type ObjectHandler,
   type Outcome,
-} from '@gimble/server/connector';
+} from '@gimble/core/connector';
 import { z } from 'zod';
 import { rest, restPath } from './api.js';
 import { classify, messages } from './classify.js';

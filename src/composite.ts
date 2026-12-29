@@ -11,8 +11,8 @@
 // resources_composite_sobjects_collections_delete.htm (POST and PATCH composite/sobjects with allOrNone and records,
 // each with attributes.type, the update with the id; DELETE composite/sobjects?ids=...&allOrNone=true; up to 200
 // records or ids each)
-import type { JsonObject } from '@gimble/server';
-import type { CallContext, HttpRequest } from '@gimble/server/connector';
+import type { JsonObject } from '@gimble/core';
+import type { CallContext, HttpRequest } from '@gimble/core/connector';
 import { z } from 'zod';
 import { rest, restPath } from './api.js';
 import { Created } from './vendor/sobject.js';

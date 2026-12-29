@@ -1,4 +1,4 @@
-const { connect } = require('@gimble/server');
+const { connect } = require('@gimble/core');
 const { salesforce: connector } = require('@gimble/salesforce');
 
 if (typeof connector.configure !== 'function') throw new Error('The connector has no configure function.');
