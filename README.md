@@ -14,10 +14,6 @@
 
 <br clear="right">
 
-## Status
-
-An early preview at version 0.0.x: the interface will change. It is built from the samples in the vendor's API documentation, and **not yet tested against a real Salesforce org**.
-
 ## Setup
 
 You need a Salesforce org to register your app in, on Professional, Enterprise, Performance, Unlimited or Developer Edition,
