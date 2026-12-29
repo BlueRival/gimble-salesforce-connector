@@ -3,7 +3,7 @@
 // Written from the pages named in map/note.ts and enhanced-note.ts, and:
 // https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/ (the Metadata API Developer Guide), page
 // meta_enhancednotessettings.htm (enableEnhancedNotes: an org turns enhanced notes on)
-import type { Note, NoteCreate, NoteUpdate, RemoteId } from '@gimble/server';
+import type { Note, NoteCreate, NoteUpdate, RemoteId } from '@gimble/core';
 import {
   type CallContext,
   type FeatureOf,
@@ -11,7 +11,7 @@ import {
   type ObjectFeatures,
   type ObjectHandler,
   type Outcome,
-} from '@gimble/server/connector';
+} from '@gimble/core/connector';
 import { messages } from './classify.js';
 import { deletedPage } from './deleted.js';
 import {

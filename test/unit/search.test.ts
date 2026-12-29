@@ -1,5 +1,5 @@
-import { FieldDefinition, SearchQuery } from '@gimble/server';
-import { type FieldCache, TenantSettings } from '@gimble/server/connector';
+import { FieldDefinition, SearchQuery } from '@gimble/core';
+import { type FieldCache, TenantSettings } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { contacts } from '../../src/contact.js';
 import { deals } from '../../src/deal.js';

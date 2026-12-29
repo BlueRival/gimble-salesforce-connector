@@ -2,8 +2,8 @@
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/ (the Object Reference),
 // page sforce_api_objects_opportunitystage.htm (OpportunityStage supports query; IsActive says whether a stage can
 // be used; SortOrder orders the stages), and the pages named in vendor/record-type.ts
-import type { Pipeline, RemoteId } from '@gimble/server';
-import { type CallContext, fail, type FeatureOf, type ObjectHandler, type Outcome } from '@gimble/server/connector';
+import type { Pipeline, RemoteId } from '@gimble/core';
+import { type CallContext, fail, type FeatureOf, type ObjectHandler, type Outcome } from '@gimble/core/connector';
 import { rest } from './api.js';
 import { classify, messages } from './classify.js';
 import { readOnly } from './features.js';

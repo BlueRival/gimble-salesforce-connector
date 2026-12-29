@@ -5,8 +5,8 @@
 // (ContentDocumentId, LinkedEntityId, ShareType: V for viewer; the links of a note, which is a document)
 // Seen on an org on 2026-12-28: a note without text has the text `<p></p>`, and an empty text is refused; a change of
 // the owner is ignored on the note and made on its document; the user who owns a note is one of its links.
-import { Note, type NoteUpdate, type ObjectType, type RecordRef } from '@gimble/server';
-import { bodyOf, ConnectorField, type Outcome, textToHtml } from '@gimble/server/connector';
+import { Note, type NoteUpdate, type ObjectType, type RecordRef } from '@gimble/core';
+import { bodyOf, ConnectorField, type Outcome, textToHtml } from '@gimble/core/connector';
 import { z } from 'zod';
 import { collectionLimit, creating, removing, type Subrequest } from '../composite.js';
 import type { SObject } from '../vendor/sobject.js';

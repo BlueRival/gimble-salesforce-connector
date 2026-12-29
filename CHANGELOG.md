@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.22 - 2026-12-29
+
+- The package now needs `@gimble/core`, the new name of `@gimble/server`. Install `@gimble/core` and change your imports to it.
+
 ## 0.0.21 - 2026-12-29
 
 - Notes: enhanced notes are read and written where the org has them, with HTML and several links.

@@ -6,8 +6,8 @@
 // https://developer.salesforce.com/docs/atlas.en-us.chatterapi.meta/chatterapi/connect_resources_organization.htm (GET
 // connect/organization: the org and its features). Seen in an org with one currency on 2026-12-27:
 // features.defaultCurrencyIsoCode is its currency, which no object of the org holds.
-import type { ErrorCode, FieldDefinition, ObjectType, Page } from '@gimble/server';
-import { type FieldsContext, type FieldsHandler, type Outcome, TenantSettings } from '@gimble/server/connector';
+import type { ErrorCode, FieldDefinition, ObjectType, Page } from '@gimble/core';
+import { type FieldsContext, type FieldsHandler, type Outcome, TenantSettings } from '@gimble/core/connector';
 import { z } from 'zod';
 import { rest } from './api.js';
 import { classify } from './classify.js';

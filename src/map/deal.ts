@@ -13,8 +13,8 @@
 // Reference), page salesforce-field-reference-opportunity.html (LastStageChangeDate, a date and time)
 // Seen on an org on 2026-12-28: LastStageChangeDate is empty until the stage changes for the first time, and
 // OpportunityHistory has a row with the stage from the creation on.
-import { Deal, type DealUpdate, Decimal, type JsonObject, LocalDate } from '@gimble/server';
-import type { Outcome } from '@gimble/server/connector';
+import { Deal, type DealUpdate, Decimal, type JsonObject, LocalDate } from '@gimble/core';
+import type { Outcome } from '@gimble/core/connector';
 import { z } from 'zod';
 import type { SObject } from '../vendor/sobject.js';
 import type { UnifiedFields } from './fields.js';

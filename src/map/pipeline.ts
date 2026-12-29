@@ -5,7 +5,7 @@
 // say how a deal in it ends; DefaultProbability is its probability)
 // Salesforce sets the stages by sales process, and a sales process belongs to a record type of the opportunity. So a
 // record type is a pipeline, and the deals without a record type are in one more.
-import { Decimal, Pipeline, RemoteId } from '@gimble/server';
+import { Decimal, Pipeline, RemoteId } from '@gimble/core';
 import type { RecordType } from '../vendor/record-type.js';
 import type { OpportunityStage } from '../vendor/stage.js';
 import { entry } from './record.js';

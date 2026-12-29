@@ -1,5 +1,5 @@
-import type { Meeting, MeetingCreate, MeetingUpdate, RemoteId } from '@gimble/server';
-import { type CallContext, fail, type FeatureOf, type ObjectHandler, type Outcome } from '@gimble/server/connector';
+import type { Meeting, MeetingCreate, MeetingUpdate, RemoteId } from '@gimble/core';
+import { type CallContext, fail, type FeatureOf, type ObjectHandler, type Outcome } from '@gimble/core/connector';
 import { salesforceId } from './api.js';
 import { messages } from './classify.js';
 import { deletedWindowDays, readWrite, unreadable } from './features.js';

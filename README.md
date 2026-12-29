@@ -26,7 +26,7 @@ and a user with the permission "Create, edit, and delete External Client Apps". 
 ### 1. Install
 
 ```sh
-npm install @gimble/server @gimble/salesforce
+npm install @gimble/core @gimble/salesforce
 ```
 
 ### 2. Register an external client app
@@ -62,12 +62,12 @@ Pass an org's My Domain host (`<name>.my.salesforce.com`) as `loginHost` when it
 
 ### 4. Link an account
 
-The code of a link is the same for every CRM. The [functions of `@gimble/server`](https://github.com/BlueRival/gimble#functions)
+The code of a link is the same for every CRM. The [functions of `@gimble/core`](https://github.com/BlueRival/gimble#functions)
 say what `setup`, `connection` and `update` are. [`createApp`](https://github.com/BlueRival/gimble#createapp) does these
 steps for you; its return address is `<publicUrl>/callback`.
 
 ```js
-import { connect, continueSetup, startSetup } from '@gimble/server';
+import { connect, continueSetup, startSetup } from '@gimble/core';
 import { salesforce } from '@gimble/salesforce';
 
 const options = { clientId: '...', clientSecret: '...' };

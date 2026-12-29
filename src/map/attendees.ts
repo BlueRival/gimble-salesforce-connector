@@ -4,8 +4,8 @@
 // Seen in an org on 2026-12-27: the statuses are New, Accepted, Declined, Maybe and Uninvited; an update cannot set New
 // again; a person can be invited once; the owner cannot be invited; a new time sets every status to New; and a user who
 // is invited gets an event of their own, with IsChild true.
-import type { MeetingAttendee, ObjectType } from '@gimble/server';
-import type { Outcome } from '@gimble/server/connector';
+import type { MeetingAttendee, ObjectType } from '@gimble/core';
+import type { Outcome } from '@gimble/core/connector';
 import { z } from 'zod';
 import { changing, collectionLimit, creating, removing, type Subrequest } from '../composite.js';
 import type { SObject } from '../vendor/sobject.js';
