@@ -1,5 +1,5 @@
 {
-  "source": "https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/dome_sobject_create.htm",
+  "source": "https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_contentnote.htm",
   "operation": "create",
   "input": {
     "subject": "Call summary",
@@ -12,16 +12,39 @@
   },
   "responses": [
     {
-      "status": 400,
-      "body": [
-        {
-          "message": "Parent ID: id value of incorrect type: 003000000000009AAA",
-          "errorCode": "FIELD_INTEGRITY_EXCEPTION",
-          "fields": [
-            "ParentId"
-          ]
-        }
-      ]
+      "status": 200,
+      "body": {
+        "compositeResponse": [
+          {
+            "body": [
+              {
+                "errorCode": "PROCESSING_HALTED",
+                "message": "The transaction was rolled back since another operation in the same transaction failed."
+              }
+            ],
+            "httpHeaders": {},
+            "httpStatusCode": 400,
+            "referenceId": "record"
+          },
+          {
+            "body": [
+              {
+                "success": false,
+                "errors": [
+                  {
+                    "statusCode": "INSUFFICIENT_ACCESS_ON_CROSS_REFERENCE_ENTITY",
+                    "message": "insufficient access rights on cross-reference id",
+                    "fields": []
+                  }
+                ]
+              }
+            ],
+            "httpHeaders": {},
+            "httpStatusCode": 200,
+            "referenceId": "addedLinks"
+          }
+        ]
+      }
     }
   ],
   "expect": {

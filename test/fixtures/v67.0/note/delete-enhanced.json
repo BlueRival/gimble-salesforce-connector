@@ -1,0 +1,43 @@
+{
+  "source": "https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_contentnote.htm",
+  "operation": "delete",
+  "input": {
+    "id": "069000000000011AAA"
+  },
+  "request": {
+    "method": "GET",
+    "url": "https://example-co.my.salesforce.com/services/data/v67.0/query",
+    "query": {
+      "q": "SELECT Id, Title, OwnerId, CreatedDate, LastModifiedDate FROM ContentNote WHERE Id = '069000000000011AAA'"
+    }
+  },
+  "responses": [
+    {
+      "status": 200,
+      "body": {
+        "totalSize": 1,
+        "done": true,
+        "records": [
+          {
+            "attributes": {
+              "type": "ContentNote",
+              "url": "/services/data/v67.0/sobjects/ContentNote/069000000000011AAA"
+            },
+            "Id": "069000000000011AAA",
+            "Title": "Call summary",
+            "OwnerId": "005000000000001AAA",
+            "CreatedDate": "2026-01-05T10:00:00.000+0000",
+            "LastModifiedDate": "2026-02-10T12:30:00.000+0000"
+          }
+        ]
+      }
+    },
+    {
+      "status": 204,
+      "body": ""
+    }
+  ],
+  "expect": {
+    "ok": true
+  }
+}

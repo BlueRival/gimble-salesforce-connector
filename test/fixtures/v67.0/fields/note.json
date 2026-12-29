@@ -166,6 +166,15 @@
           }
         ]
       }
+    },
+    {
+      "status": 200,
+      "body": {
+        "name": "ContentNote",
+        "label": "Note",
+        "custom": false,
+        "fields": []
+      }
     }
   ],
   "definitions": [
@@ -222,7 +231,7 @@
       "type": "boolean",
       "custom": false,
       "required": false,
-      "readOnly": false
+      "readOnly": true
     },
     {
       "objectType": "note",
@@ -263,6 +272,16 @@
       "required": false,
       "readOnly": true,
       "unifiedField": "updatedAt"
+    },
+    {
+      "objectType": "note",
+      "key": "Content",
+      "label": "Content",
+      "type": "textarea",
+      "custom": false,
+      "required": false,
+      "readOnly": true,
+      "unifiedField": "bodyHtml"
     }
   ]
 }

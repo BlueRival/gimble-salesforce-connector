@@ -7,7 +7,7 @@ import { dealFeatures, deals } from './deal.js';
 import { taskFeatures, tasks } from './task.js';
 import { callFeatures, calls } from './call.js';
 import { meetingFeatures, meetings } from './meeting.js';
-import { noteFeatures, notes } from './note.js';
+import { narrowNotes, noteFeatures, notes } from './note.js';
 import { emailFeatures, emails } from './email.js';
 import { fields } from './fields.js';
 import { leadFeatures, leads } from './lead.js';
@@ -47,6 +47,7 @@ const version = {
     email: emails,
   },
   fields,
+  narrow: narrowNotes,
 };
 
 /** The Salesforce connector. Its options are `Options`. */

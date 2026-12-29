@@ -122,11 +122,20 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     `validation_failed`, and the vendor refuses the owner. Without Shared Activities there is no `IsInvitee` column;
     with it, the rows may also hold the people and records the meeting is about, which is not checked. Unsettled: group events and
     event series.
-  - note: `Note`; the newer `ContentNote` is unsettled. `subject` is `Title`, which the vendor requires, `body` is
+  - note: `Note`, and `ContentNote` in an org that has enhanced notes (below). In `Note`, `subject` is `Title`, which the vendor requires, `body` is
     `Body`, `ownerId` is `OwnerId` (always a user). `ParentId` is the one link: an account is a company, and a contact,
     lead or opportunity is itself (`Parent.Type` says which; any other parent is left out). The vendor sets `ParentId`
     only on create, so `links` is `create_only` and a note is created with exactly one link. `IsPrivate` is in
     `customFields`. `bodyHtml` is not declared. Deletion is recoverable.
+  - enhanced note: `ContentNote`, a document whose id starts with `069` (a classic note: `002`). An org turns it on, and
+    keeps its classic notes, which still can be made, changed and deleted. So one unified object covers both: the id says
+    which kind a note is, a list gives the classic notes and then the enhanced ones, and a new note is an enhanced one.
+    The connector describes `ContentNote` beside `Note` (404 without enhanced notes) and then lists the field `Content`
+    among those of notes; `narrow` reads that and takes the HTML, the change of links and the second link away from an
+    org without it. In an org with it, moving a classic note to another record is `validation_failed`, and the fields only
+    classic notes have are read only. `subject` is `Title`, `bodyHtml` is `Content`, read only as in the other
+    connectors, and `body` is its text; a write of `body` is sent as HTML. `links` are the `ContentDocumentLink` rows
+    without the one of the owner, made with `ShareType` `V`.
   - email: `EmailMessage`, which the vendor offers only in orgs with Email-to-Case or Enhanced Email. Drafts (`Status`
     `5`) are left out. `subject` is `Subject`, `body` is `TextBody`, `bodyHtml` is `HtmlBody`, `from` is `FromAddress`,
     `at` is `MessageDate` (`CreatedDate` when a row has none). `direction` is `Incoming`: true is `inbound`, false is
@@ -208,7 +217,18 @@ connect/organization`, because no object of an org with one currency holds it (s
   - An all-day meeting of two days has 2,880 minutes. An answer of an invitee cannot be changed back to `New`.
   - A checkbox is never empty: `null` is refused, so a cleared one is sent as `false`.
   - A rich text field is a `textarea` with `htmlFormatted` true. Its HTML goes to core as it is, marked with `html`.
-  - `ContentNote` is not there in every org (404); `Note` was.
+  - `ContentNote` is there only when the org has enhanced notes turned on (404 otherwise); `Note` was there in both.
+  - Enhanced notes, seen on 2026-12-28: a query gives an address in place of `Content`; `ui-api/records/batch` gives the
+    text of up to 200 notes as base64, with a 404 result for one that is gone, and its `hasErrors` can be true when
+    none failed. A plain text loses its line breaks, so it is sent as HTML. Salesforce removes scripts from the HTML. An
+    empty `Content` is refused, `<p></p>` empties the note. A change of `Content` without `Title` makes the title the
+    word `null`, so the title always goes with it. A new `OwnerId` is ignored on `ContentNote` and taken on its
+    `ContentDocument`. `If-Unmodified-Since` is ignored on `ContentNote` too, and a `PATCH` of nothing on its
+    `ContentDocument` heeds it, so every write with a version has that before it in one composite call.
+  - A `DELETE` of `sobjects/ContentNote` with the id of a file that is no note deletes that file. So the connector reads
+    the id from `ContentNote` first.
+  - `ContentNote` and `ContentDocument` have no delete log. `queryAll` gives the deleted notes the Recycle Bin holds, with
+    the time of the deletion in `LastModifiedDate`. Changing the links of a note changes no time of it.
   - An address of a request may have about 20,000 characters: 20,761 passed, 23,061 gave 431 and 24,211 gave 414. The same
     query sent in the body of `POST composite` or `composite/batch` passed at 39,645.
 - Long queries: a query of more than 15,000 encoded characters is the one subrequest of a `POST composite` call, because
