@@ -1,5 +1,10 @@
 # Change log
 
+## 0.0.21 - 2026-12-29
+
+- Notes: enhanced notes are read and written where the org has them, with HTML and several links.
+- Notes: in an org with enhanced notes, the fields that only classic notes have are read only.
+
 ## 0.0.20 - 2026-12-28
 
 - Deals: `closedAt`, read only.
