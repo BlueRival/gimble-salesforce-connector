@@ -71,6 +71,19 @@ describe('fields', () => {
     expect(got).toMatchObject({ ok: true, value: { items: [{ key: 'StageName', unifiedField: 'stageId' }] } });
   });
 
+  it('says that an org has enhanced notes, and keeps a field that only classic notes have read only', async () => {
+    const field = { type: 'boolean', custom: false, nillable: false, createable: true, updateable: true };
+    const note = { name: 'Note', fields: [{ name: 'IsPrivate', label: 'Private', ...field, defaultedOnCreate: true }] };
+    const { http, sent } = fakeHttp([note, { name: 'ContentNote', fields: [] }]);
+    const got = await fields.list(callContext(http), 'note', undefined);
+    expect(sent[1]?.url).toBe(`${instanceUrl}/services/data/v67.0/sobjects/ContentNote/describe`);
+    const items = [
+      { key: 'IsPrivate', readOnly: true },
+      { key: 'Content', unifiedField: 'bodyHtml' },
+    ];
+    expect(got).toMatchObject({ ok: true, value: { items } });
+  });
+
   it('gives the error of a describe that fails', async () => {
     const { http } = fakeHttp([{ name: 'Lead' }]);
     const got = await fields.list(callContext(http), 'lead', undefined);

@@ -17,6 +17,7 @@ import { dealUnified } from './map/deal.js';
 import { taskUnified } from './map/task.js';
 import { callUnified } from './map/call.js';
 import { meetingUnified } from './map/meeting.js';
+import { contentDefinition } from './map/enhanced-note.js';
 import { noteUnified } from './map/note.js';
 import { emailUnified } from './map/email.js';
 import { definitionOf, type UnifiedFields } from './map/fields.js';
@@ -59,6 +60,22 @@ async function describe(
   return { ok: true, value: { items: [...items, ...object.added] } };
 }
 
+/**
+ * The fields of notes. In an org that has enhanced notes they also hold the text of those, which says that it has them.
+ * A field that only classic notes have is read only there, because a new note is an enhanced one.
+ */
+async function describeNotes(ctx: FieldsContext): Promise<Outcome<Page<FieldDefinition>>> {
+  const classic = await describe(ctx, 'note');
+  if (!classic.ok) return classic;
+  const url = rest(ctx.credentials, 'sobjects/ContentNote/describe');
+  const enhanced = await ctx.http.json(read(url, 'fields.note'), Describe, classify);
+  if (!enhanced.ok) return enhanced.error.code === 'not_found' ? classic : enhanced;
+  const items = classic.value.items.map((field) =>
+    field.unifiedField === undefined ? { ...field, required: false, readOnly: true } : field,
+  );
+  return { ok: true, value: { items: [...items, contentDefinition] } };
+}
+
 const Organization = z.looseObject({ TimeZoneSidKey: z.string().nullish() });
 const Features = z.looseObject({ features: z.looseObject({ defaultCurrencyIsoCode: z.string().nullish() }) });
 
@@ -76,7 +93,7 @@ async function currencyOfOrg(ctx: FieldsContext): Promise<Outcome<string | undef
 export const fields: FieldsHandler = {
   list: (ctx, objectType) => {
     if (objectType === 'user' || objectType === 'pipeline') return Promise.resolve({ ok: true, value: { items: [] } });
-    return describe(ctx, objectType);
+    return objectType === 'note' ? describeNotes(ctx) : describe(ctx, objectType);
   },
   settings: async (ctx) => {
     const soql = 'SELECT TimeZoneSidKey FROM Organization';

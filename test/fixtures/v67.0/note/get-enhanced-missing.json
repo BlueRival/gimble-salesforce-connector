@@ -1,0 +1,22 @@
+{
+  "source": "https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_contentnote.htm",
+  "operation": "get",
+  "input": {
+    "id": "069000000000009AAA"
+  },
+  "responses": [
+    {
+      "status": 200,
+      "body": {
+        "totalSize": 0,
+        "done": true,
+        "records": []
+      }
+    }
+  ],
+  "expect": {
+    "ok": false,
+    "code": "not_found",
+    "retryable": false
+  }
+}

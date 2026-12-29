@@ -19,3 +19,9 @@ export const DeleteLog = z.looseObject({
   earliestDateAvailable: z.string().nullish(),
 });
 export type DeleteLog = z.infer<typeof DeleteLog>;
+
+/** A row the recycle bin holds, with the time it was deleted, which is that of its last change. */
+export const DeletedRow = z.looseObject({
+  Id: z.string().regex(salesforceId).pipe(RemoteId),
+  LastModifiedDate: deletedAt,
+});

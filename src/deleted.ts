@@ -30,9 +30,11 @@ export interface DeletedKind {
   readonly where?: string;
   /** The column that names the record a deleted record was merged into, when the object can be merged. */
   readonly mergeColumn?: string;
+  /** Reads the deletions of a second object whose records are of this kind too, when there is one. */
+  readonly also?: (ctx: CallContext, query: DeletedQuery) => Promise<Outcome<readonly Deletion[]>>;
 }
 
-interface Deletion {
+export interface Deletion {
   readonly id: RemoteId;
   readonly deletedAt: Instant;
 }
@@ -76,11 +78,27 @@ function complete({ earliestDateAvailable }: DeleteLog, since: Instant): Outcome
   });
 }
 
+/** Every deletion since `since`: those of the log, and those of the second object when the kind has one. */
+async function deletionsOf(
+  kind: DeletedKind,
+  ctx: CallContext,
+  query: DeletedQuery,
+): Promise<Outcome<readonly Deletion[]>> {
+  const log = await logOf(kind, ctx, query.since);
+  if (!log.ok) return log;
+  const whole = complete(log.value, query.since);
+  if (!whole.ok) return whole;
+  const { also } = kind;
+  const logged = log.value.deletedRecords.map(({ id, deletedDate }) => ({ id, deletedAt: deletedDate }));
+  if (also === undefined) return ok(logged);
+  const others = await also(ctx, query);
+  return others.ok ? ok([...logged, ...others.value]) : others;
+}
+
 /** The deletions from `since` on and after the cursor, oldest first. */
-function ordered(log: DeleteLog, since: Instant, after: Position | undefined): readonly Deletion[] {
+function ordered(deletions: readonly Deletion[], since: Instant, after: Position | undefined): readonly Deletion[] {
   const from = Date.parse(since);
-  return log.deletedRecords
-    .map(({ id, deletedDate }) => ({ id, deletedAt: deletedDate }))
+  return deletions
     .filter((deletion) => {
       const position = positionOf(deletion);
       return position.at >= from && (after === undefined || before(after, position));
@@ -134,15 +152,13 @@ async function recordsOf(kind: DeletedKind, ctx: CallContext, deletions: readonl
 export async function deletedPage(
   kind: DeletedKind,
   ctx: CallContext,
-  { since, cursor }: DeletedQuery,
+  query: DeletedQuery,
 ): Promise<Outcome<Page<DeletedRecord>>> {
-  const after = afterOf(cursor);
+  const after = afterOf(query.cursor);
   if (!after.ok) return after;
-  const log = await logOf(kind, ctx, since);
-  if (!log.ok) return log;
-  const whole = complete(log.value, since);
-  if (!whole.ok) return whole;
-  const left = ordered(log.value, since, after.value);
+  const deletions = await deletionsOf(kind, ctx, query);
+  if (!deletions.ok) return deletions;
+  const left = ordered(deletions.value, query.since, after.value);
   const page = left.slice(0, pageSize);
   const records = await recordsOf(kind, ctx, page);
   if (!records.ok) return records;

@@ -39,15 +39,21 @@ export const noteUnified: UnifiedFields = {
 const noteCleared: UnifiedFields = { Body: 'body' };
 
 /** The objects a note can be on that have a unified type, with that type. */
-const parentTypes: Readonly<Record<string, ObjectType>> = {
+export const parentTypes: Readonly<Record<string, ObjectType>> = {
   Account: 'company',
   Contact: 'contact',
   Lead: 'lead',
   Opportunity: 'deal',
 };
 
-/** The columns to read for a note: its fields, and the kind of record it is on. */
-export const noteColumns = (columns: readonly string[]): readonly string[] => [...columns, 'Parent.Type'];
+/** The field that holds the HTML of an enhanced note. The fields of notes have it when the org has enhanced notes. */
+export const contentField = 'Content';
+
+/** The columns to read for a classic note: its fields, and the kind of record it is on. */
+export const noteColumns = (columns: readonly string[]): readonly string[] => [
+  ...columns.filter((column) => column !== contentField),
+  'Parent.Type',
+];
 
 const Parent = z.looseObject({ Parent: z.looseObject({ Type: z.string() }).nullish() });
 

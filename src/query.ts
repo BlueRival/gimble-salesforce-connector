@@ -12,7 +12,7 @@ import { given, rest, restPath } from './api.js';
 import { classify } from './classify.js';
 import { compositeQueryOf, queryOf } from './vendor/query.js';
 
-const nextRecords = /^\/services\/data\/v\d+\.\d+\/query\/[A-Za-z0-9-]+$/;
+const nextRecords = /^\/services\/data\/v\d+\.\d+\/query(?:All)?\/[A-Za-z0-9-]+$/;
 
 export const read = (url: string, operation: string): HttpRequest => ({
   method: 'GET',
@@ -125,4 +125,21 @@ export async function queryEvery<Raw>(
   const { records, nextRecordsUrl } = got.value;
   if (nextRecordsUrl) return fail('unsupported', `This account has more ${what} than this connection reads at once.`);
   return { ok: true, value: records };
+}
+
+/** Every record a SOQL query finds, page after page. For a query whose number of records has a bound. */
+export async function queryWhole<Raw>(
+  ctx: FieldsContext,
+  query: Soql,
+  schema: z.ZodType<Raw>,
+): Promise<Outcome<readonly Raw[]>> {
+  const found: Raw[] = [];
+  let page = await firstPage(ctx, query, schema);
+  while (page.ok) {
+    found.push(...page.value.records);
+    const cursor = page.value.nextRecordsUrl;
+    if (cursor === undefined) return { ok: true, value: found };
+    page = await laterPage(ctx, { operation: query.operation, cursor }, schema);
+  }
+  return page;
 }

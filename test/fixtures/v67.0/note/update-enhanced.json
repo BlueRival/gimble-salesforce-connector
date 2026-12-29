@@ -1,0 +1,220 @@
+{
+  "source": "https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_contentnote.htm",
+  "operation": "update",
+  "input": {
+    "id": "069000000000011AAA",
+    "changes": {
+      "subject": "Call summary, revised",
+      "ownerId": "005000000000001AAA",
+      "links": [
+        {
+          "objectType": "company",
+          "id": "001000000000001AAA"
+        },
+        {
+          "objectType": "contact",
+          "id": "003000000000001AAA"
+        }
+      ]
+    },
+    "options": {
+      "clear": [
+        "body"
+      ]
+    }
+  },
+  "request": {
+    "method": "GET",
+    "url": "https://example-co.my.salesforce.com/services/data/v67.0/query",
+    "query": {
+      "q": "SELECT Id, Title, OwnerId, CreatedDate, LastModifiedDate FROM ContentNote WHERE Id = '069000000000011AAA'"
+    }
+  },
+  "responses": [
+    {
+      "status": 200,
+      "body": {
+        "totalSize": 1,
+        "done": true,
+        "records": [
+          {
+            "attributes": {
+              "type": "ContentNote",
+              "url": "/services/data/v67.0/sobjects/ContentNote/069000000000011AAA"
+            },
+            "Id": "069000000000011AAA",
+            "Title": "Call summary",
+            "OwnerId": "005000000000001AAA",
+            "CreatedDate": "2026-01-05T10:00:00.000+0000",
+            "LastModifiedDate": "2026-02-10T12:30:00.000+0000"
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "totalSize": 3,
+        "done": true,
+        "records": [
+          {
+            "attributes": {
+              "type": "ContentDocumentLink"
+            },
+            "Id": "06A000000000001AAA",
+            "ContentDocumentId": "069000000000011AAA",
+            "LinkedEntityId": "005000000000001AAA",
+            "LinkedEntity": {
+              "attributes": {
+                "type": "Name"
+              },
+              "Type": "User"
+            }
+          },
+          {
+            "attributes": {
+              "type": "ContentDocumentLink"
+            },
+            "Id": "06A000000000002AAA",
+            "ContentDocumentId": "069000000000011AAA",
+            "LinkedEntityId": "001000000000001AAA",
+            "LinkedEntity": {
+              "attributes": {
+                "type": "Name"
+              },
+              "Type": "Account"
+            }
+          },
+          {
+            "attributes": {
+              "type": "ContentDocumentLink"
+            },
+            "Id": "06A000000000003AAA",
+            "ContentDocumentId": "069000000000011AAA",
+            "LinkedEntityId": "003000000000001AAA",
+            "LinkedEntity": {
+              "attributes": {
+                "type": "Name"
+              },
+              "Type": "Contact"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "compositeResponse": [
+          {
+            "body": null,
+            "httpHeaders": {},
+            "httpStatusCode": 204,
+            "referenceId": "record"
+          },
+          {
+            "body": null,
+            "httpHeaders": {},
+            "httpStatusCode": 204,
+            "referenceId": "owner"
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "totalSize": 1,
+        "done": true,
+        "records": [
+          {
+            "attributes": {
+              "type": "ContentNote",
+              "url": "/services/data/v67.0/sobjects/ContentNote/069000000000011AAA"
+            },
+            "Id": "069000000000011AAA",
+            "Title": "Call summary",
+            "OwnerId": "005000000000001AAA",
+            "CreatedDate": "2026-01-05T10:00:00.000+0000",
+            "LastModifiedDate": "2026-02-10T12:30:00.000+0000"
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "hasErrors": false,
+        "results": [
+          {
+            "statusCode": 200,
+            "result": {
+              "apiName": "ContentNote",
+              "id": "069000000000011AAA",
+              "fields": {
+                "Content": {
+                  "displayValue": null,
+                  "value": "PHA+V2FudHMgYSBxdW90ZSBieSA8Yj5GcmlkYXk8L2I+LjwvcD4="
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "totalSize": 3,
+        "done": true,
+        "records": [
+          {
+            "attributes": {
+              "type": "ContentDocumentLink"
+            },
+            "Id": "06A000000000001AAA",
+            "ContentDocumentId": "069000000000011AAA",
+            "LinkedEntityId": "005000000000001AAA",
+            "LinkedEntity": {
+              "attributes": {
+                "type": "Name"
+              },
+              "Type": "User"
+            }
+          },
+          {
+            "attributes": {
+              "type": "ContentDocumentLink"
+            },
+            "Id": "06A000000000002AAA",
+            "ContentDocumentId": "069000000000011AAA",
+            "LinkedEntityId": "001000000000001AAA",
+            "LinkedEntity": {
+              "attributes": {
+                "type": "Name"
+              },
+              "Type": "Account"
+            }
+          },
+          {
+            "attributes": {
+              "type": "ContentDocumentLink"
+            },
+            "Id": "06A000000000003AAA",
+            "ContentDocumentId": "069000000000011AAA",
+            "LinkedEntityId": "003000000000001AAA",
+            "LinkedEntity": {
+              "attributes": {
+                "type": "Name"
+              },
+              "Type": "Contact"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "ok": true
+  }
+}

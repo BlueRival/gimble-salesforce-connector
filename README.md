@@ -174,10 +174,15 @@ a limit is used up reads as `quota_exhausted`.
   meeting, is refused. A new time takes every answer back. The copy of a meeting that Salesforce makes for each invited
   user is left out. Every other field, standard or custom, is in
   `customFields`. A deleted meeting goes to the Recycle Bin.
-- Notes: list, get, create, update and delete, from the classic `Note` object. The title, body and owner are read and
-  written; a title is required. A note is on exactly one company, contact, lead or deal, which is set when the note is
-  created and cannot change. A note on any other kind of record has no link. Whether the note is private is in
-  `customFields`. A deleted note goes to the Recycle Bin.
+- Notes: list, get, create, update and delete. An org with enhanced notes has them in the `ContentNote` object, and may
+  still have classic ones in the `Note` object. Both are read; a new note is an enhanced one where the org has them.
+  - The title, body and owner are read and written; a title is required. A deleted note goes to the Recycle Bin.
+  - An enhanced note is on any number of companies, contacts, leads and deals, which can change. It also gives its HTML,
+    which is read only: the `body` you write is kept as plain text. Salesforce has no log of the enhanced notes that were
+    deleted, so `list_deleted` gives those that the Recycle Bin still holds.
+  - A classic note is on exactly one company, contact, lead or deal, which is set when it is created and cannot change.
+    It has no HTML. Whether it is private is in `customFields`, read only in an org with enhanced notes.
+  - A note on any other kind of record has no link to it.
 - Emails: list, get, log, update and delete, from `EmailMessage` records, which an org has with Email-to-Case or
   Enhanced Email. Drafts are left out. The subject, text and HTML bodies, sender and recipient addresses, time and direction are read
   and set when the email is logged; Salesforce lets an update of a sent email change only whether it is externally
@@ -216,7 +221,6 @@ Calls to a Developer Edition org with one currency confirmed the rest. Not check
 - Orgs with several currencies, person accounts, sales processes, and Shared Activities (tasks and meetings with several
   people).
 - Event series, and meetings made for a group.
-- Enhanced notes (`ContentNote`), which this connector does not read.
 - That the Recycle Bin keeps the record a merged record went into.
 
 Home page: https://bluerival.com/oss/gimble/salesforce
