@@ -246,10 +246,11 @@ connect/organization`, because no object of an org with one currency holds it (s
     query sent in the body of `POST composite` or `composite/batch` passed at 39,645.
 - Long queries: a query of more than 15,000 encoded characters is the one subrequest of a `POST composite` call, because
   it does not fit an address. Seen in an org: such a call answers as the query does, its `nextRecordsUrl` included.
-- Unsettled: sandbox login host and sandbox My Domain pattern; refresh token lifetime, rotation and admin policies; PKCE
-  required or optional; whether one token can reach more than one org; Retry-After on limit
-  errors; whether the contact role subquery pages past 200 rows; how person accounts appear on `Contact` queries. Each
-  needs another org.
+- Refresh tokens, seen on 2026-12-30: an External Client App replaces the refresh token on every refresh, ends one that is
+  not used for 30 days, and requires PKCE, and none of the three can be turned off. So a refresh returns the new token,
+  which core stores, and core renews a connection that nobody uses after 7 days.
+- Unsettled: sandbox login host and sandbox My Domain pattern; whether one token can reach more than one org; Retry-After
+  on limit errors. Each needs another org. A contact role subquery gave 210 rows in one answer, seen on 2026-12-30.
 - Settled in an org on 2026-12-27: the limit header is `sforce-limit-info: api-usage=1/15000`. A subquery gave 200 contact
   roles in one answer. `convertLead` over SOAP takes the OAuth access token. The stages of a record type are in
   `ui-api/object-info/Opportunity/picklist-values/<record type id>/StageName`.

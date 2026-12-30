@@ -126,6 +126,12 @@ describe('auth', () => {
     });
   });
 
+  it('gives the new refresh token, since the CRM replaces it on every refresh', async () => {
+    const { http } = fakeHttp([{ ...token, access_token: 'access-2', refresh_token: 'refresh-2' }]);
+    const got = await oauth().refresh(authContext(http), signedIn);
+    expect(got).toMatchObject({ ok: true, value: { accessToken: 'access-2', refreshToken: 'refresh-2' } });
+  });
+
   it('asks for a new sign-in when there is no refresh token', async () => {
     const { http, sent } = fakeHttp([]);
     const got = await oauth().refresh(authContext(http), accessOnly);

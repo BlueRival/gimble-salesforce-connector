@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.30 - 2026-12-30
+
+- Internal: a test and notes on how Salesforce replaces refresh tokens.
+
 ## 0.0.29 - 2026-12-30
 
 - The capabilities of tasks, calls and meetings say how many records of each type they link to.
