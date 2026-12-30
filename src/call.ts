@@ -6,6 +6,7 @@
 import type { Call, CallCreate, CallUpdate } from '@gimble/core';
 import { type CallContext, fail, type FeatureOf, type ObjectHandler, type Outcome } from '@gimble/core/connector';
 import { deletedWindowDays, readWrite, unreadable } from './features.js';
+import { activitySteps } from './map/activity.js';
 import { callColumns, callFilter, callOf, callSent, type CallWrite } from './map/call.js';
 import { statusFor } from './map/task.js';
 import { queryEvery } from './query.js';
@@ -19,6 +20,7 @@ const handlers = recordHandlers<Call, CallWrite>({
   sent: callSent,
   columns: callColumns,
   where: callFilter,
+  steps: activitySteps,
 });
 
 const statusQuery = 'SELECT ApiName, IsClosed, IsDefault FROM TaskStatus ORDER BY SortOrder';
@@ -49,9 +51,9 @@ const kept = { ...readWrite, clearable: false };
 const none = 0;
 
 /**
- * What calls support. A call is a closed task of the call subtype. It links to one contact or lead, and one company or
- * deal. The CRM keeps the day of a call and no time of day, so every moment written falls on a whole UTC day. A call
- * keeps no phone number and no HTML body.
+ * What calls support. A call is a closed task of the call subtype. It links to the records a task does.
+ * The CRM keeps the day of a call and no time of day, so every moment written falls on a whole UTC day. A call keeps no
+ * phone number and no HTML body.
  */
 export const callFeatures: FeatureOf<'call'> = {
   modifiedSince: 'best_effort',

@@ -55,6 +55,19 @@ export const changing = (sobject: string, referenceId: string, rows: readonly Js
 export const removing = (referenceId: string, ids: readonly string[]): readonly Subrequest[] =>
   ids.length === 0 ? [] : [{ method: 'DELETE', url: `${collection}?ids=${ids.join(',')}&allOrNone=true`, referenceId }];
 
+/** Changes to one record in order, one write for each body. */
+export const patches = (
+  sobject: string,
+  id: string,
+  { referenceId, bodies }: { readonly referenceId: string; readonly bodies: readonly JsonObject[] },
+): readonly Subrequest[] =>
+  bodies.map((body, index) => ({
+    method: 'PATCH',
+    url: restPath(`sobjects/${sobject}/${id}`),
+    referenceId: `${referenceId}${index}`,
+    body,
+  }));
+
 /** One call that sends the subrequests in order, and rolls them all back when one fails. */
 export const compositeRequest = (ctx: CallContext, operation: string, subrequests: readonly Subrequest[]) =>
   ({

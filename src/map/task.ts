@@ -13,7 +13,7 @@ import { type JsonObject, LocalDate, Task, type TaskUpdate } from '@gimble/core'
 import type { Outcome } from '@gimble/core/connector';
 import type { SObject } from '../vendor/sobject.js';
 import type { TaskStatus } from '../vendor/status.js';
-import { activityColumns, linksOf, linksSent, ownerOf } from './activity.js';
+import { activityColumns, linksOf, linksSent, ownerOf, peopleCount } from './activity.js';
 import type { UnifiedFields } from './fields.js';
 import {
   clearedSent,
@@ -43,6 +43,7 @@ export const taskUnified: UnifiedFields = {
   CompletedDateTime: 'completedAt',
   WhoId: 'links',
   WhatId: 'links',
+  [peopleCount]: 'links',
 };
 
 /**
@@ -52,7 +53,7 @@ export const taskUnified: UnifiedFields = {
 export const taskFilter = "(TaskSubtype = null OR TaskSubtype != 'Call') AND IsRecurrence = false";
 
 /** The columns to read for a task. */
-export const taskColumns = activityColumns;
+export const taskColumns = activityColumns('TaskWhoIds');
 
 const priorities = { low: 'Low', normal: 'Normal', high: 'High' } as const;
 
@@ -110,7 +111,7 @@ export function taskSent(changes: TaskUpdate, view: View, clear: readonly string
   return joinParts([
     { ok: true, value: clearedSent(taskUnified, clear, view) },
     detailsSent(changes),
-    linksSent(changes.links),
+    linksSent(changes.links, { view, people: 'TaskWhoIds' }),
     customSent(changes.customFields, view),
     currencySent(view, [], changes.customFields),
   ]);

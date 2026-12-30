@@ -9,7 +9,7 @@ import { type JsonObject, Meeting, type MeetingUpdate } from '@gimble/core';
 import type { Outcome } from '@gimble/core/connector';
 import type { SObject } from '../vendor/sobject.js';
 import { attendeesOf } from './attendees.js';
-import { linksOf, linksSent, ownerOf } from './activity.js';
+import { linksOf, linksSent, ownerOf, peopleCount } from './activity.js';
 import type { UnifiedFields } from './fields.js';
 import {
   clearedSent,
@@ -49,6 +49,7 @@ export const meetingUnified: UnifiedFields = {
   IsAllDayEvent: 'allDay',
   WhoId: 'links',
   WhatId: 'links',
+  [peopleCount]: 'links',
 };
 
 /** Midnight UTC of a date, as milliseconds. */
@@ -158,7 +159,7 @@ export function meetingSent(changes: MeetingWrite, view: View, clear: readonly s
     { ok: true, value: clearedSent(meetingCleared, clear, view) },
     textsSent(changes),
     timingSent(changes),
-    linksSent(changes.links),
+    linksSent(changes.links, { view, people: 'EventWhoIds' }),
     customSent(changes.customFields, view),
     currencySent(view, [], changes.customFields),
   ]);

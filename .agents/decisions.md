@@ -91,9 +91,14 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     (`ApiName`, `IsClosed`, `IsDefault`, in `SortOrder`) and sends the given `taskStatus` when it agrees with `done`,
     or else the default status that agrees, or the first one when the default does not; a `taskStatus` that
     disagrees with `done` is `validation_failed`, and an account with no fitting status is too.
-    Unsettled: Shared
-    Activities (`TaskWhoIds`, more than one person per task); recurring tasks, whose `ActivityDate` cannot be set;
-    links to `What` objects other than accounts and opportunities.
+    Unsettled: links to `What` objects other than accounts and opportunities.
+  - Shared Activities (task, call and meeting), seen in an org on 2026-12-30: describe lists `WhoCount` only when it is
+    on, and never lists `TaskWhoIds` or `EventWhoIds`, though a query and a write take them. With it on, the links are
+    every id of that column (several are always contacts), and a write of links sends the column with `WhoId`: a `WhoId`
+    alone answers 204 and changes nothing when there are several contacts. A lead goes in `WhoId` with the column empty.
+    A lead is refused while contacts are linked, also in the change that takes them off (400
+    `FIELD_INTEGRITY_EXCEPTION`), so an update that links a lead first empties the links and then sets the lead, in one
+    composite call. The version is checked by the first of the two. An activity takes 50 contacts and refuses 51.
   - call: `Task` rows matching `TaskSubtype = 'Call' AND IsRecurrence = false`, limited as for tasks. `subject` is `Subject`, `body`
     `Description`, `ownerId` `OwnerId` (as for tasks), `at` `ActivityDate` as midnight UTC (`timePrecision: 'day'`;
     a call with no `ActivityDate` reads the UTC day of `CreatedDate`), `direction` `CallType` (`Inbound`,

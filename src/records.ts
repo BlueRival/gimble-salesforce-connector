@@ -17,7 +17,7 @@ import { type CallContext, type DeletedQuery, fail, type HttpRequest, type Outco
 import { z } from 'zod';
 import { rest, restPath, salesforceId } from './api.js';
 import { classify, messages } from './classify.js';
-import { CompositeCreated, compositeRequest, recordReference, type Subrequest } from './composite.js';
+import { CompositeCreated, compositeRequest, patches, recordReference, type Subrequest } from './composite.js';
 import { deletedPage } from './deleted.js';
 import { entry, text, type View } from './map/record.js';
 import { soqlTime } from './map/time.js';
@@ -35,6 +35,8 @@ export interface RecordKind<Unified, Changes> {
   readonly sent: (changes: Changes, view: View, clear: readonly string[]) => Outcome<JsonObject>;
   /** The columns to query, from the fields to read, when they differ: such as a field that is not a column. */
   readonly columns?: (fields: readonly string[]) => readonly string[];
+  /** The changes that make a change of a record, in order, when the vendor does not take every change at once. */
+  readonly steps?: (body: JsonObject) => readonly [JsonObject, ...JsonObject[]];
   /** The SOQL condition a row of the object meets to be one of these records, when not every row is. */
   readonly where?: string;
   /** The column that names the record a deleted record was merged into, when the object can be merged. */
@@ -265,6 +267,16 @@ async function changed(
   return done.ok ? { ok: true, value: undefined } : done;
 }
 
+/** The first change of a record, and the ones that follow it in the same call. */
+function inSteps<Unified, Changes>(
+  { sobject, steps = (whole) => [whole] }: RecordKind<Unified, Changes>,
+  id: RemoteId,
+  whole: JsonObject,
+) {
+  const [body, ...bodies] = steps(whole);
+  return { body, later: patches(sobject, id, { referenceId: 'step', bodies }) };
+}
+
 async function update<Unified, Changes>(
   kind: RecordKind<Unified, Changes>,
   ctx: CallContext,
@@ -279,7 +291,8 @@ async function update<Unified, Changes>(
   if (!view.ok) return view;
   const body = kind.sent(changes, view.value, clear);
   if (!body.ok) return body;
-  const done = await changed(kind, ctx, { id, body: body.value, alongside, unchanged: unchanged.value });
+  const sent = { ...inSteps(kind, id, body.value), id, unchanged: unchanged.value };
+  const done = await changed(kind, ctx, { ...sent, alongside: [...sent.later, ...alongside] });
   if (!done.ok) return done;
   return readBack(kind, ctx, { id, view: view.value });
 }

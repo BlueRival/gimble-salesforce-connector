@@ -1,23 +1,24 @@
 import type { Meeting, MeetingCreate, MeetingUpdate, RemoteId } from '@gimble/core';
 import { type CallContext, fail, type FeatureOf, type ObjectHandler, type Outcome } from '@gimble/core/connector';
-import { restPath, salesforceId } from './api.js';
+import { salesforceId } from './api.js';
 import { messages } from './classify.js';
 import { deletedWindowDays, readWrite, unreadable } from './features.js';
-import { createdId, type Subrequest } from './composite.js';
-import { activityColumns, linksSent } from './map/activity.js';
+import { createdId, patches, type Subrequest } from './composite.js';
+import { activityColumns, activitySteps, linksSent } from './map/activity.js';
 import { attendeeColumns, attendeeWrites, RelationRow, unanswered } from './map/attendees.js';
 import { changesTiming, meetingOf, meetingSent, type MeetingWrite } from './map/meeting.js';
 import { queryEvery } from './query.js';
-import { editOf, recordHandlers } from './records.js';
+import { editOf, recordHandlers, viewOf } from './records.js';
 
 const handlers = recordHandlers<Meeting, MeetingWrite>({
   objectType: 'meeting',
   sobject: 'Event',
   read: meetingOf,
   sent: meetingSent,
-  columns: (fields) => [...activityColumns(fields), attendeeColumns],
+  columns: (fields) => [...activityColumns('EventWhoIds')(fields), attendeeColumns],
   // Every user who is invited gets an event of their own, which is the same meeting again.
   where: 'IsChild = false',
+  steps: activitySteps,
 });
 
 /** The change to send, with the meeting as it is when the change moves it, so that what it leaves out is kept. */
@@ -51,12 +52,17 @@ interface Writes {
  * The same writes with the links of the meeting last. With Shared Activities on, a link makes, changes or takes away
  * the row of a person, which the writes of the people would then find changed.
  */
-function linkingLast(event: string, { changes: { links, ...changes }, alongside }: Writes): Outcome<Writes> {
-  const body = linksSent(links);
+async function linkingLast(
+  ctx: CallContext,
+  event: string,
+  { changes: { links, ...changes }, alongside }: Writes,
+): Promise<Outcome<Writes>> {
+  const view = await viewOf(ctx, 'meeting');
+  if (!view.ok) return view;
+  const body = linksSent(links, { view: view.value, people: 'EventWhoIds' });
   if (!body.ok) return body;
-  const url = restPath(`sobjects/Event/${event}`);
-  const link: Subrequest = { method: 'PATCH', url, referenceId: 'linked', body: body.value };
-  return { ok: true, value: { changes, alongside: [...alongside, link] } };
+  const linked = patches('Event', event, { referenceId: 'linked', bodies: activitySteps(body.value) });
+  return { ok: true, value: { changes, alongside: [...alongside, ...linked] } };
 }
 
 /** Whether a new meeting links to one of the people it invites. */
@@ -67,7 +73,7 @@ async function create(ctx: CallContext, input: MeetingCreate): Promise<Outcome<M
   const people = attendeeWrites(createdId, [], input.attendees);
   if (!people.ok) return people;
   const given = { changes: input, alongside: people.value };
-  const writes = linksToInvited(input) ? linkingLast(createdId, given) : { ok: true as const, value: given };
+  const writes = linksToInvited(input) ? await linkingLast(ctx, createdId, given) : { ok: true as const, value: given };
   return writes.ok ? handlers.create(ctx, writes.value.changes, writes.value.alongside) : writes;
 }
 
@@ -82,7 +88,7 @@ export const meetings: ObjectHandler<Meeting, MeetingCreate, MeetingUpdate> = {
     if (!people.ok) return people;
     const given = { changes: changes.value, alongside: people.value };
     const both = edit.changes.links !== undefined && people.value.length > 0;
-    const writes = both ? linkingLast(id, given) : { ok: true as const, value: given };
+    const writes = both ? await linkingLast(ctx, id, given) : { ok: true as const, value: given };
     return writes.ok ? handlers.update(ctx, id, { ...editOf(edit), ...writes.value }) : writes;
   },
   delete: handlers.remove,
@@ -94,7 +100,7 @@ const timing = { ...kept, requiredOnCreate: true };
 const none = 0;
 
 /**
- * What meetings support. A meeting is an event. It links to one contact or lead, and one company or deal. An all-day
+ * What meetings support. A meeting is an event. It links to the records a task does. An all-day
  * meeting starts at midnight UTC and lasts whole days. Its attendees are contacts, leads and users. A meeting keeps
  * no HTML body.
  */
