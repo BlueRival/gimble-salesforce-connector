@@ -129,8 +129,9 @@ const simple: Readonly<Record<number, readonly [Code, string]>> = {
 /** What the codes of a 400 mean that are no plain refusal of the input. */
 const refused: Readonly<Record<string, readonly [Code, string]>> = {
   invalid_grant: ['auth_required', messages[401]],
-  // A wrong consumer secret, seen on 2026-12-30.
+  // A wrong consumer secret, and a wrong consumer key, seen on 2026-12-30.
   invalid_client: ['auth_required', messages[401]],
+  invalid_client_id: ['auth_required', messages[401]],
   // A duplicate rule of the org, and a field that takes each value once.
   DUPLICATES_DETECTED: ['duplicate', messages.duplicate],
   DUPLICATE_VALUE: ['duplicate', messages.duplicate],

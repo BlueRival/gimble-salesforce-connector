@@ -251,7 +251,8 @@ connect/organization`, because no object of an org with one currency holds it (s
   which core stores, and core renews a connection that nobody uses after 7 days.
 - Client credentials, seen on 2026-12-30: only the org's My Domain host takes them, so the customer gives it. The answer has no
   refresh token and no end, so the connector keeps the answers in the attributes of the credentials and asks again with them.
-  A missing "run as" user gives 400 `invalid_grant`, a wrong secret 400 `invalid_client`.
+  A missing "run as" user gives 400 `invalid_grant`, a wrong secret 400 `invalid_client`, a wrong
+  key 400 `invalid_client_id`. While the session of the token lasts, asking again gives the same token.
 - Unsettled: sandbox login host and sandbox My Domain pattern; whether one token can reach more than one org; Retry-After
   on limit errors. Each needs another org. A contact role subquery gave 210 rows in one answer, seen on 2026-12-30.
 - Settled in an org on 2026-12-27: the limit header is `sforce-limit-info: api-usage=1/15000`. A subquery gave 200 contact

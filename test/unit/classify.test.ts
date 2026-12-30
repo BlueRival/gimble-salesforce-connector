@@ -62,8 +62,8 @@ describe('classify', () => {
     });
   });
 
-  it('reads a wrong secret of the app as a new sign-in needed', () => {
-    const got = json(400, { error: 'invalid_client', error_description: 'invalid client credentials' });
+  it.each(['invalid_client', 'invalid_client_id'])('reads the error %s of the app as a new sign-in needed', (name) => {
+    const got = json(400, { error: name, error_description: 'invalid client credentials' });
     expect(got).toMatchObject({ kind: 'error', error: { code: 'auth_required' } });
   });
 
