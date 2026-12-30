@@ -1,5 +1,11 @@
 # Change log
 
+## 0.0.24 - 2026-12-30
+
+- Breaking: `Salesforce` replaces the earlier exports, and needs `@gimble/core` 0.0.208 or later.
+- Added: the `limits` option.
+- Fixed: the `timeoutMs` option.
+
 ## 0.0.23 - 2026-12-29
 
 - README: the section "Status" is gone.
