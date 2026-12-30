@@ -250,3 +250,10 @@ Calls to a Developer Edition org with one currency confirmed the rest. Not check
 - That the Recycle Bin keeps the record a merged record went into.
 
 Home page: https://bluerival.com/oss/gimble/crms#salesforce
+
+## License
+
+Apache License 2.0. If you need a different license, write to oss@bluerival.com and we will discuss the details.
+
+See [LICENSE](https://github.com/BlueRival/gimble-salesforce-connector/blob/main/LICENSE) and [NOTICE](https://github.com/BlueRival/gimble-salesforce-connector/blob/main/NOTICE). Versions up to 0.0.26 keep the MIT license
+they were released under.
