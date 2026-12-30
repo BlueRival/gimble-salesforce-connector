@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { apply, authFor } from '../../src/auth.js';
 import { classify } from '../../src/classify.js';
 import { fields } from '../../src/fields.js';
-import { salesforce } from '../../src/index.js';
+import { Salesforce } from '../../src/index.js';
 import { instantOf } from '../../src/map/time.js';
 import { users } from '../../src/user.js';
 import { authContext, callContext, fakeHttp } from './http.js';
@@ -14,8 +14,8 @@ const apiKey = Credentials.parse({ kind: 'api_key', apiKey: 'key-1', attributes:
 
 describe('edges', () => {
   it('refuses options without a client secret or with a login host outside Salesforce', () => {
-    expect(() => salesforce.configure({ clientId: 'client-1' })).toThrow(UsageError);
-    expect(() => salesforce.configure({ ...client, loginHost: 'login.example.com' })).toThrow(/loginHost/);
+    expect(() => new Salesforce({ ...client, clientSecret: '' })).toThrow(UsageError);
+    expect(() => new Salesforce({ ...client, loginHost: 'login.example.com' })).toThrow(/loginHost/);
   });
 
   it('reads no instant from text that is not a dateTime or names a day that does not exist', () => {
@@ -25,8 +25,8 @@ describe('edges', () => {
 
   it('passes on failed token requests and failed reads of users and settings', async () => {
     const { http } = fakeHttp([{}, {}, {}, {}, {}]);
-    const input = { redirectUri: 'https://a.test/cb', callbackParams: {}, attributes: {} };
-    const exchanged = await authFor(client).exchange?.(authContext(http), input);
+    const input = { returnUrl: 'https://a.test/cb', returned: {}, values: {} };
+    const exchanged = await authFor(client).oauth?.exchange(authContext(http), input);
     const listed = await users.list?.(callContext(http), {});
     const got = await users.get?.(callContext(http), RemoteId.parse('005000000000001'), {});
     const settings = await fields.settings(callContext(http));

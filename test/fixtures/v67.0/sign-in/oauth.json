@@ -1,6 +1,6 @@
 {
   "source": "https://developer.salesforce.com/docs/atlas.en-us.chatterapi.meta/chatterapi/quickstart_connecting.htm",
-  "callbackParams": {
+  "returned": {
     "code": "code-1"
   },
   "responses": [
