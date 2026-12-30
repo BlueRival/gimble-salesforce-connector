@@ -26,10 +26,10 @@ function own() {
   return { ...auth, ...clientCredentials, refresh };
 }
 
-const refusing: HttpClient = {
-  json: async () => Promise.resolve(fail('auth_required', 'Ask the user to sign in again.')),
-  text: async () => Promise.resolve(fail('auth_required', 'Ask the user to sign in again.')),
-};
+const failing = (code: 'auth_required' | 'unavailable'): HttpClient => ({
+  json: async () => Promise.resolve(fail(code, 'The CRM says no.')),
+  text: async () => Promise.resolve(fail(code, 'The CRM says no.')),
+});
 
 describe('client credentials', () => {
   it('is offered without an app of the operator, and the sign-in in the browser is not', () => {
@@ -76,9 +76,31 @@ describe('client credentials', () => {
   });
 
   it('says what to check when the CRM refuses the values', async () => {
-    const got = await own().signIn(authContext(refusing), values);
+    const got = await own().signIn(authContext(failing('auth_required')), values);
     expect(got).toMatchObject({ ok: false, error: { code: 'auth_required' } });
     expect(!got.ok && got.error.message).toContain('a user to run as');
+  });
+
+  it('asks for the My Domain address when there is none', async () => {
+    const { http } = fakeHttp([]);
+    const got = await own().signIn(authContext(http), {});
+    expect(got).toMatchObject({ ok: false, error: { issues: [{ path: 'myDomain' }] } });
+  });
+
+  it.each(['auth_required', 'unavailable'] as const)('passes on that a renewal failed with %s', async (code) => {
+    const got = await own().refresh(authContext(failing(code)), kept);
+    expect(got).toMatchObject({ ok: false, error: { code } });
+  });
+
+  it('does not blame the values when the CRM is down', async () => {
+    const got = await own().signIn(authContext(failing('unavailable')), values);
+    expect(got).toMatchObject({ ok: false, error: { code: 'unavailable', message: 'The CRM says no.' } });
+  });
+
+  it('cannot renew the sign-in of a person without the app of the operator', async () => {
+    const person: Credentials = { ...kept, refreshToken: 'refresh-1', attributes: { instanceUrl: `https://${host}` } };
+    const got = await own().refresh(authContext(failing('unavailable')), person);
+    expect(got).toMatchObject({ ok: false, error: { code: 'auth_required' } });
   });
 
   it('gets the next token with the kept answers, which stay with the new token', async () => {

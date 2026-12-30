@@ -35,6 +35,9 @@ const clientSecret: InputField = {
 
 const notMyDomain = [{ path: myDomain.key, message: 'Enter the address that ends in .my.salesforce.com.' }];
 
+/** One of the kept answers. Core lets no sign-in start without the required ones. */
+const answerTo = ({ key }: InputField, kept: Form) => kept[key] ?? '';
+
 /** Builds the token request from the kept answers. */
 type Grant = (kept: Form) => Outcome<Form>;
 
@@ -42,13 +45,13 @@ const secretGrant: Grant = (kept) => ({
   ok: true,
   value: {
     grant_type: 'client_credentials',
-    client_id: kept[clientId.key] ?? '',
-    client_secret: kept[clientSecret.key] ?? '',
+    client_id: answerTo(clientId, kept),
+    client_secret: answerTo(clientSecret, kept),
   },
 });
 
-function hostOf(answer = ''): Outcome<string> {
-  const host = myDomainHost.exec(answer)?.[1];
+function hostOf(kept: Form): Outcome<string> {
+  const host = myDomainHost.exec(answerTo(myDomain, kept))?.[1];
   if (host !== undefined) return { ok: true, value: host.toLowerCase() };
   return fail('validation_failed', 'The My Domain address is not valid.', { issues: notMyDomain });
 }
@@ -57,7 +60,7 @@ const ownApp = (fields: readonly InputField[], grant: Grant, refused: string): D
   fields,
   signIn: async (ctx, values) => {
     const answers = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim()]));
-    const host = hostOf(answers[myDomain.key]);
+    const host = hostOf(answers);
     if (!host.ok) return host;
     const kept = { ...answers, [myDomain.key]: host.value };
     const form = grant(kept);
