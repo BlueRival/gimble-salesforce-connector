@@ -39,15 +39,12 @@ const notMyDomain = [{ path: myDomain.key, message: 'Enter the address that ends
 const answerTo = ({ key }: InputField, kept: Form) => kept[key] ?? '';
 
 /** Builds the token request from the kept answers. */
-type Grant = (kept: Form) => Outcome<Form>;
+type Grant = (kept: Form) => Form;
 
 const secretGrant: Grant = (kept) => ({
-  ok: true,
-  value: {
-    grant_type: 'client_credentials',
-    client_id: answerTo(clientId, kept),
-    client_secret: answerTo(clientSecret, kept),
-  },
+  grant_type: 'client_credentials',
+  client_id: answerTo(clientId, kept),
+  client_secret: answerTo(clientSecret, kept),
 });
 
 function hostOf(kept: Form): Outcome<string> {
@@ -63,9 +60,7 @@ const ownApp = (fields: readonly InputField[], grant: Grant, refused: string): D
     const host = hostOf(answers);
     if (!host.ok) return host;
     const kept = { ...answers, [myDomain.key]: host.value };
-    const form = grant(kept);
-    if (!form.ok) return form;
-    const got = await askToken(ctx, host.value, form.value);
+    const got = await askToken(ctx, host.value, grant(kept));
     if (got.ok) return signedIn(got.value, kept);
     return got.error.code === 'auth_required' ? { ...got, error: { ...got.error, message: refused } } : got;
   },
@@ -84,9 +79,7 @@ export function renewOwnApp(credentials: Credentials) {
   const host = kept[myDomain.key];
   if (host === undefined) return undefined;
   return async (ctx: Parameters<typeof askToken>[0]): Promise<Outcome<Credentials>> => {
-    const form = secretGrant(kept);
-    if (!form.ok) return form;
-    const got = await askToken(ctx, host, form.value);
+    const got = await askToken(ctx, host, secretGrant(kept));
     return got.ok ? { ok: true, value: credentialsOf(got.value, kept) } : got;
   };
 }
