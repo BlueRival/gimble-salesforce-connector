@@ -10,7 +10,7 @@
 
 **The Salesforce connector of [gimble](https://github.com/BlueRival/gimble), which puts one interface in front of many CRM systems.**
 
-[Documentation](https://bluerival.com/oss/gimble/salesforce) &middot; [Change log](https://github.com/BlueRival/gimble-salesforce-connector/blob/main/CHANGELOG.md)
+[Documentation](https://bluerival.com/oss/gimble/crms#salesforce) &middot; [Change log](https://github.com/BlueRival/gimble-salesforce-connector/blob/main/CHANGELOG.md)
 
 <br clear="right">
 
@@ -22,7 +22,7 @@ and a user with the permission "Create, edit, and delete External Client Apps". 
 ### 1. Install
 
 ```sh
-npm install @gimble/core @gimble/salesforce
+npm install @gimble/core @gimble/salesforce @gimble/express @gimble/storage-postgres
 ```
 
 ### 2. Register an external client app
@@ -36,7 +36,8 @@ From Salesforce Help:
 3. Choose the **Distribution State**. **Local** works only in the org where you make the app: use it for your own org or for
    tests. **Packaged** is for an app that your customers install in their orgs.
 4. Under OAuth Settings, select **Enable OAuth**.
-5. Enter your return address as the **callback URL**. It must use https. Several addresses go on separate lines.
+5. As the **callback URL**, enter the `publicUrl` of your transport, then `/salesforce/return`, such as
+   `https://app.example.com/api/crm/salesforce/return`. It must use https. Several addresses go on separate lines.
 6. Select the two scopes that show `api` and `refresh_token` in parentheses.
 7. Select **Require Secret for the Web Server Flow** and **Require Proof Key for Code Exchange (PKCE) extension for Supported
    Authorization Flows**. The connector sends both.
@@ -45,46 +46,64 @@ From Salesforce Help:
 
 ### 3. Options
 
+`new Salesforce(options)` takes these.
+
 | Option           | Required | What it is                                                                                      |
 | ---------------- | -------- | ----------------------------------------------------------------------------------------------- |
 | `clientId`       | yes      | The consumer key of the app.                                                                    |
 | `clientSecret`   | yes      | The consumer secret of the app.                                                                 |
 | `loginHost`      | no       | Where users sign in. The default is `login.salesforce.com`.                                     |
-| `defaultVersion` | no       | The version of the vendor's API for new connections. There is one so far, which is the default. |
-| `timeoutMs`      | no       | How long a request may take, in milliseconds. The default is 30,000.                            |
+| `defaultVersion` | no       | The version of Salesforce's API for new connections. There is one so far, which is the default. |
+| `limits`         | no       | The request limits, in place of the ones under [Request limits](#request-limits).               |
+| `timeoutMs`      | no       | How long one try of a request may take, in milliseconds. The default is 30,000.                 |
 
 Pass an org's My Domain host (`<name>.my.salesforce.com`) as `loginHost` when its users sign in there. A sandbox needs its own:
 `<name>--<sandbox>.sandbox.my.salesforce.com`. `test.salesforce.com` is not accepted.
 
-### 4. Link an account
-
-The code of a link is the same for every CRM. The [functions of `@gimble/core`](https://github.com/BlueRival/gimble#functions)
-say what `setup`, `connection` and `update` are. [`createApp`](https://github.com/BlueRival/gimble#createapp) does these
-steps for you; its return address is `<publicUrl>/callback`.
+### 4. Add it to the core
 
 ```js
-import { connect, continueSetup, startSetup } from '@gimble/core';
-import { salesforce } from '@gimble/salesforce';
+import { createCore } from '@gimble/core';
+import { ExpressTransport } from '@gimble/express';
+import { Salesforce } from '@gimble/salesforce';
+import { PostgresStorage } from '@gimble/storage-postgres';
 
-const options = { clientId: '...', clientSecret: '...' };
-const returnUrl = 'https://app.example.com/crm/callback';
-
-const step = await startSetup({ connector: salesforce, options, returnUrl });
-// { ok: true, value: { kind: 'redirect', setup: '...', url: 'https://...' } }: send the browser to `url`
-
-// At the return address, with the `setup` you kept and the query of the request:
-const ready = await continueSetup({
-  connector: salesforce,
-  options,
-  setup,
-  input: Object.fromEntries(url.searchParams),
+const core = createCore({
+  encryptionKey: process.env.GIMBLE_KEY,
+  storage: new PostgresStorage({ url: process.env.DATABASE_URL }),
+  transport: new ExpressTransport({
+    app,
+    publicUrl: 'https://app.example.com/api/crm',
+    userId: (request) => request.session.userId,
+  }),
+  connectors: [new Salesforce({ clientId: '...', clientSecret: '...' })],
 });
-// { ok: true, value: { kind: 'ready', connection: '...' } }: store `connection` as a secret
-
-const opened = await connect({ connector: salesforce, options, connection, update });
+await core.start();
+const salesforce = core.connector('salesforce');
 ```
 
-### 5. What your customer does
+### 5. Link an account
+
+Send the person to `url`, and keep `id` with your customer:
+
+```js
+const { id, url } = await salesforce.auth.oauth.create({
+  userId: request.session.userId,
+  successUrl: 'https://app.example.com/crm/linked',
+  failureUrl: 'https://app.example.com/crm/not-linked',
+});
+```
+
+Then read and write:
+
+```js
+const crm = await salesforce.connect(id);
+const page = await crm.contacts.list({ pageSize: 50 });
+```
+
+What each of these does is in the [README of `@gimble/core`](https://github.com/BlueRival/gimble#readme).
+
+### 6. What your customer does
 
 They sign in to Salesforce and approve the app. Each sign-in links one org, with the rights of the user who signed in, and
 that user needs access to the API. With a packaged app, an admin installs the package in their org first.
@@ -98,9 +117,20 @@ that user needs access to the API. With a packaged app, an admin installs the pa
 
 ## Request limits
 
-The connector paces requests to the limits of a Developer Edition org: 15,000 a day and 5 at a time. Other editions
-allow more, by edition and licenses; pass your org's limits in `limitsOverride` to use them. A request refused because
-a limit is used up reads as `quota_exhausted`.
+The connector paces requests to the limits of a Developer Edition org: 15,000 a day and 5 at a time. Other editions allow
+more, by edition and licenses. A request refused because a limit is used up reads as `quota_exhausted`. To use the limits of
+your customers' orgs, pass them all, such as:
+
+```js
+new Salesforce({
+  clientId: '...',
+  clientSecret: '...',
+  limits: [
+    { kind: 'daily_quota', scope: 'tenant', limit: 100_000 },
+    { kind: 'concurrency', scope: 'tenant', limit: 25 },
+  ],
+});
+```
 
 ## Objects
 
@@ -219,4 +249,4 @@ Calls to a Developer Edition org with one currency confirmed the rest. Not check
 - Event series, and meetings made for a group.
 - That the Recycle Bin keeps the record a merged record went into.
 
-Home page: https://bluerival.com/oss/gimble/salesforce
+Home page: https://bluerival.com/oss/gimble/crms#salesforce

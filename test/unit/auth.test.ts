@@ -19,22 +19,23 @@ const signedIn = { ...accessOnly, refreshToken: 'refresh-1' } as const;
 
 function oauth(loginHost?: string) {
   const auth = authFor({ ...client, ...(loginHost === undefined ? {} : { loginHost }) });
-  const { authorizationUrl, exchange, refresh, revoke } = auth;
-  if (!authorizationUrl || !exchange || !refresh || !revoke) throw new Error('oauth');
-  return { ...auth, authorizationUrl, exchange, refresh, revoke };
+  const { oauth: browser, refresh, revoke } = auth;
+  if (!browser || !refresh || !revoke) throw new Error('oauth');
+  return { ...auth, ...browser, refresh, revoke };
 }
 
-const callback = { redirectUri: 'https://a.test/cb', callbackParams: { code: 'code-1' }, attributes: {} };
+/** The address of the sign-in page. */
+function page(loginHost?: string, pkce: Readonly<{ pkceChallenge?: string }> = {}): URL {
+  const made = oauth(loginHost).authorizationUrl({ returnUrl: 'https://a.test/cb', state: 's1', values: {}, ...pkce });
+  return new URL(made.ok ? made.value : '');
+}
+
+const callback = { returnUrl: 'https://a.test/cb', returned: { code: 'code-1' }, values: {} };
 
 describe('auth', () => {
   it('builds the sign-in address with the PKCE challenge and the scopes for the API and a refresh token', () => {
-    const address = oauth().authorizationUrl({
-      redirectUri: 'https://a.test/cb',
-      state: 's1',
-      pkceChallenge: 'challenge-1',
-      attributes: {},
-    });
-    const url = new URL(address);
+    const url = page(undefined, { pkceChallenge: 'challenge-1' });
+    expect(oauth().pkce).toBe(true);
     expect(url.origin + url.pathname).toBe('https://login.salesforce.com/services/oauth2/authorize');
     expect(Object.fromEntries(url.searchParams)).toEqual({
       response_type: 'code',
@@ -48,12 +49,7 @@ describe('auth', () => {
   });
 
   it('signs in at the login host the options name', () => {
-    const address = oauth('example-co.my.salesforce.com').authorizationUrl({
-      redirectUri: 'https://a.test/cb',
-      state: 's1',
-      attributes: {},
-    });
-    const url = new URL(address);
+    const url = page('example-co.my.salesforce.com');
     expect(url.origin + url.pathname).toBe('https://example-co.my.salesforce.com/services/oauth2/authorize');
     expect(url.searchParams.has('code_challenge')).toBe(false);
   });
@@ -83,7 +79,7 @@ describe('auth', () => {
       ok: true,
       value: {
         credentials: { ...signedIn, scopes: ['refresh_token', 'api'] },
-        tenants: [{ tenantId: '00D000000000001AAA', attributes: {} }],
+        tenant: { tenantId: '00D000000000001AAA', attributes: {} },
       },
     });
   });

@@ -6,11 +6,11 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 - Notes: `vendors/salesforce.md`.
 - API: REST API, version pinned in one constant (`v67.0` at the time of writing); changing it is a reviewed change.
   Lead conversion is the one call outside REST (see Objects).
-- Auth: OAuth 2.0 authorization code with PKCE (S256) through an external client app; connected apps can no longer
-  be created. `tenancy: one_per_grant`. The org id is `tenant.tenantId`. The org's My Domain URL from the token
+- Sign-in: `oauth` only. Salesforce sends `state` back to the return address (seen in a sign-in on 2026-12-27). OAuth 2.0 authorization code with PKCE (S256) through an external client app; connected apps can no longer
+  be created. One org per sign-in. The org id is `tenant.tenantId`. The org's My Domain URL from the token
   response is stored in `credentials.attributes.instanceUrl`, and every call goes to it. `apiBase` is
-  `<instanceUrl>/services/data/<version>`. Revoke endpoint exists. `refreshTokenRotation: 'unknown'` until settled.
-- Environments: a factory option `loginHost`, default `login.salesforce.com`; sandboxes use the sandbox login host
+  `<instanceUrl>/services/data/<version>`. Revoke endpoint exists. Whether a refresh gives a new refresh token is not known.
+- Environments: the option `loginHost`, default `login.salesforce.com`; sandboxes use the sandbox login host
   (unsettled, below).
 - allowedHosts: `login.salesforce.com`, the sandbox login host once settled, `*.my.salesforce.com`.
 - Objects:
@@ -193,7 +193,7 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
 connect/organization`, because no object of an org with one currency holds it (seen in an org); a user or an org that
   may not read that address has no `defaultCurrency`.
 - Limits: `daily_quota` per tenant from the edition (15,000 for Developer Edition; production orgs vary by licenses, so
-  the host sets it); `concurrency` per tenant 25 (5 on Developer Edition), which the vendor counts only for requests
+  the option `limits` replaces it); `concurrency` per tenant 25 (5 on Developer Edition), which the vendor counts only for requests
   over 20 seconds, so it is a safe upper bound. Quota readings from the limit info response header. `crm.limits()`
   may also read the limits resource.
 - Errors: a JSON array of `{ errorCode, message, fields }`. `REQUEST_LIMIT_EXCEEDED` (403) is `quota_exhausted`.

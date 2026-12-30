@@ -1,6 +1,7 @@
-import { connect } from '@gimble/core';
-import { salesforce as connector } from '@gimble/salesforce';
+import { createCore } from '@gimble/core';
+import { Salesforce } from '@gimble/salesforce';
 
-if (typeof connector.configure !== 'function') throw new Error('The connector has no configure function.');
-if (typeof connect !== 'function') throw new Error('The core has no connect function.');
+if (new Salesforce({ clientId: 'client-1', clientSecret: 'secret-1' }).name !== 'salesforce')
+  throw new Error('The connector has no name.');
+if (typeof createCore !== 'function') throw new Error('The core has no createCore function.');
 console.log('Loaded with import.');

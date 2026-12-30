@@ -11,6 +11,7 @@
 // (a refresh token comes only with the refresh_token scope)
 import {
   type AuthContext,
+  type BrowserSignIn,
   type ConnectorAuth,
   Credentials,
   fail,
@@ -52,7 +53,7 @@ function signedIn(token: Token): Outcome<SignedIn> {
   if (org === undefined) return fail('response_invalid', 'The CRM did not name the org of this sign-in.');
   return {
     ok: true,
-    value: SignedIn.parse({ credentials: credentialsOf(token), tenants: [{ tenantId: org, attributes: {} }] }),
+    value: SignedIn.parse({ credentials: credentialsOf(token), tenant: { tenantId: org, attributes: {} } }),
   };
 }
 
@@ -67,27 +68,37 @@ async function revoke(ctx: AuthContext, credentials: Credentials): Promise<Outco
   return got.ok ? { ok: true, value: undefined } : got;
 }
 
-/** The auth functions: OAuth with PKCE at the login host of the options. */
+type Ask = (ctx: AuthContext, form: Readonly<Record<string, string>>) => Promise<Outcome<Token>>;
+
+/** The sign-in of a person at the login host, which sends the browser back with `code` and `state`. */
+const browserSignIn = (clientId: string, loginHost: string, token: Ask): BrowserSignIn => ({
+  fields: [],
+  pkce: true,
+  authorizationUrl: ({ returnUrl, state, pkceChallenge }) => {
+    const pkce = pkceChallenge === undefined ? {} : { code_challenge: pkceChallenge, code_challenge_method: 'S256' };
+    const query = { response_type: 'code', client_id: clientId, redirect_uri: returnUrl, state, scope: scopes };
+    const value = `${authorizeUrl(loginHost)}?${new URLSearchParams({ ...query, ...pkce }).toString()}`;
+    return { ok: true, value };
+  },
+  exchange: async (ctx, { returnUrl, returned, pkceVerifier }) => {
+    const code = returned['code'] ?? '';
+    const verifier = pkceVerifier === undefined ? {} : { code_verifier: pkceVerifier };
+    const got = await token(ctx, { grant_type: 'authorization_code', code, redirect_uri: returnUrl, ...verifier });
+    return got.ok ? signedIn(got.value) : got;
+  },
+});
+
+/** The one way to sign in: through the browser, at the login host of the options. */
 export function authFor({ clientId, clientSecret, loginHost = LOGIN_HOST }: Options): ConnectorAuth {
   const client = { client_id: clientId, client_secret: clientSecret };
-  const token = async (ctx: AuthContext, form: Readonly<Record<string, string>>) => {
+  const token: Ask = async (ctx, form) => {
     const got = await ctx.http.json(post(tokenUrl(loginHost), 'oauth.token', { ...form, ...client }), Token, classify);
-    return got.ok ? { ok: true as const, value: got.value.value } : got;
+    return got.ok ? { ok: true, value: got.value.value } : got;
   };
   return {
     apply,
     revoke,
-    authorizationUrl: ({ redirectUri, state, pkceChallenge }) => {
-      const pkce = pkceChallenge === undefined ? {} : { code_challenge: pkceChallenge, code_challenge_method: 'S256' };
-      const query = { response_type: 'code', client_id: clientId, redirect_uri: redirectUri, state, scope: scopes };
-      return `${authorizeUrl(loginHost)}?${new URLSearchParams({ ...query, ...pkce }).toString()}`;
-    },
-    exchange: async (ctx, { redirectUri, callbackParams, pkceVerifier }) => {
-      const code = callbackParams['code'] ?? '';
-      const verifier = pkceVerifier === undefined ? {} : { code_verifier: pkceVerifier };
-      const got = await token(ctx, { grant_type: 'authorization_code', code, redirect_uri: redirectUri, ...verifier });
-      return got.ok ? signedIn(got.value) : got;
-    },
+    oauth: browserSignIn(clientId, loginHost, token),
     refresh: async (ctx, credentials) => {
       if (credentials.kind !== 'oauth' || credentials.refreshToken === undefined) {
         return fail('auth_required', 'These credentials cannot be refreshed. Sign in again.');
