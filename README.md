@@ -182,7 +182,8 @@ new Salesforce({
   exact name.
 - Tasks: list, get, create, update and delete, from tasks that are not calls. Subject, description, due date,
   status, priority, owner and links are read and written; when the task was completed is read only. A task links to
-  at most one contact or lead and at most one company or deal; links to other records are left out. The due date has
+  at most one contact or lead and at most one company or deal, and in an org with Shared Activities on to up to 50
+  contacts or one lead; links to other records are left out. The due date has
   no time. Whether a task is done follows its status: writing done sends a status that agrees with it. A
   task owned by a queue has no owner. Every other field of the task, standard or custom, is in `customFields`. A
   deleted task goes to the Recycle Bin.
@@ -243,9 +244,8 @@ new Salesforce({
 
 Calls to a Developer Edition org with one currency confirmed the rest. Not checked, because that org does not have them:
 
-- The login host of sandboxes, and whether a refresh token is rotated.
-- Orgs with several currencies, person accounts, sales processes, and Shared Activities (tasks and meetings with several
-  people).
+- The login host of sandboxes.
+- Orgs with several currencies, person accounts, and sales processes.
 - Event series, and meetings made for a group.
 - That the Recycle Bin keeps the record a merged record went into.
 

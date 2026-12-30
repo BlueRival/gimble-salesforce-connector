@@ -8,7 +8,7 @@
 import { Call, type CallUpdate, type JsonObject } from '@gimble/core';
 import type { Outcome } from '@gimble/core/connector';
 import type { SObject } from '../vendor/sobject.js';
-import { activityColumns, linksOf, linksSent, ownerOf } from './activity.js';
+import { activityColumns, linksOf, linksSent, ownerOf, peopleCount } from './activity.js';
 import type { UnifiedFields } from './fields.js';
 import {
   clearedSent,
@@ -37,13 +37,14 @@ export const callUnified: UnifiedFields = {
   CallDurationInSeconds: 'durationSeconds',
   WhoId: 'links',
   WhatId: 'links',
+  [peopleCount]: 'links',
 };
 
 /** The task rows that are calls. */
 export const callFilter = "TaskSubtype = 'Call' AND IsRecurrence = false";
 
 /** The columns to read for a call. */
-export const callColumns = activityColumns;
+export const callColumns = activityColumns('TaskWhoIds');
 
 const directions = { inbound: 'Inbound', outbound: 'Outbound' } as const;
 
@@ -103,7 +104,7 @@ export function callSent(changes: CallWrite, view: View, clear: readonly string[
   return joinParts([
     { ok: true, value: clearedSent(callUnified, clear, view) },
     detailsSent(changes),
-    linksSent(changes.links),
+    linksSent(changes.links, { view, people: 'TaskWhoIds' }),
     customSent(changes.customFields, view),
     currencySent(view, [], changes.customFields),
   ]);

@@ -6,6 +6,7 @@
 import type { Task, TaskCreate, TaskUpdate } from '@gimble/core';
 import type { CallContext, FeatureOf, ObjectHandler, Outcome } from '@gimble/core/connector';
 import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
+import { activitySteps } from './map/activity.js';
 import { statusFor, taskColumns, taskFilter, taskOf, taskSent } from './map/task.js';
 import { queryEvery } from './query.js';
 import { editOf, recordHandlers } from './records.js';
@@ -18,6 +19,7 @@ const handlers = recordHandlers<Task, TaskUpdate>({
   sent: taskSent,
   columns: taskColumns,
   where: taskFilter,
+  steps: activitySteps,
 });
 
 const statusQuery = 'SELECT ApiName, IsClosed, IsDefault FROM TaskStatus ORDER BY SortOrder';
@@ -57,7 +59,8 @@ const kept = { ...readWrite, clearable: false };
 const none = 0;
 
 /**
- * What tasks support. A task links to one contact or lead, and one company or deal. Its due is a date. Done is read
+ * What tasks support. A task links to one contact or lead, or with Shared Activities on to several contacts, and to one
+ * company or deal. Its due is a date. Done is read
  * from IsClosed, which the CRM sets from the status and which cannot be written, so done is written through
  * taskStatus: as the given status when it agrees with done, or else as the default status that does. A taskStatus
  * that disagrees with done is refused.
