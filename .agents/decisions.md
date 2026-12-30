@@ -99,6 +99,8 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     A lead is refused while contacts are linked, also in the change that takes them off (400
     `FIELD_INTEGRITY_EXCEPTION`), so an update that links a lead first empties the links and then sets the lead, in one
     composite call. The version is checked by the first of the two. An activity takes 50 contacts and refuses 51.
+    `maxLinks` of the three objects says 50 contacts where the tasks of the org have `WhoCount`, and 1 elsewhere; a lead,
+    a company and a deal are always one each.
   - call: `Task` rows matching `TaskSubtype = 'Call' AND IsRecurrence = false`, limited as for tasks. `subject` is `Subject`, `body`
     `Description`, `ownerId` `OwnerId` (as for tasks), `at` `ActivityDate` as midnight UTC (`timePrecision: 'day'`;
     a call with no `ActivityDate` reads the UTC day of `CreatedDate`), `direction` `CallType` (`Inbound`,

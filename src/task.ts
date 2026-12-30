@@ -5,6 +5,7 @@
 // (TaskStatus supports query, and lists the statuses with IsClosed, IsDefault and SortOrder)
 import type { Task, TaskCreate, TaskUpdate } from '@gimble/core';
 import type { CallContext, FeatureOf, ObjectHandler, Outcome } from '@gimble/core/connector';
+import { activityLinks } from './activity.js';
 import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
 import { activitySteps } from './map/activity.js';
 import { statusFor, taskColumns, taskFilter, taskOf, taskSent } from './map/task.js';
@@ -56,7 +57,6 @@ export const tasks: ObjectHandler<Task, TaskCreate, TaskUpdate> = {
 };
 
 const kept = { ...readWrite, clearable: false };
-const none = 0;
 
 /**
  * What tasks support. A task links to one contact or lead, or with Shared Activities on to several contacts, and to one
@@ -73,7 +73,7 @@ export const taskFeatures: FeatureOf<'task'> = {
   deletion: 'recoverable',
   deletedWindowDays,
   dueKinds: ['date'],
-  maxLinks: { user: none, pipeline: none, task: none, call: none, meeting: none, note: none, email: none },
+  maxLinks: activityLinks,
   fields: {
     subject: readWrite,
     body: readWrite,

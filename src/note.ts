@@ -24,7 +24,7 @@ import {
   listEnhanced,
   updateEnhanced,
 } from './enhanced-note.js';
-import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
+import { isHidden, deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
 import { contentField, noteColumns, noteOf, noteSent } from './map/note.js';
 import { invalid } from './map/record.js';
 import { editOf, recordHandlers } from './records.js';
@@ -136,7 +136,6 @@ export async function narrowNotes(
   features: ObjectFeatures,
 ): Promise<Outcome<ObjectFeatures>> {
   const enhanced = await hasEnhanced(ctx);
-  const hidden = !enhanced.ok && (enhanced.error.code === 'not_found' || enhanced.error.code === 'permission_denied');
-  if (!enhanced.ok && !hidden) return enhanced;
+  if (!enhanced.ok && !isHidden(enhanced.error)) return enhanced;
   return { ok: true, value: enhanced.ok && enhanced.value ? features : { ...features, note: classicFeatures } };
 }

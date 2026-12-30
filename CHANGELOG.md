@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.29 - 2026-12-30
+
+- The capabilities of tasks, calls and meetings say how many records of each type they link to.
+
 ## 0.0.28 - 2026-12-30
 
 - Fixed: with Shared Activities on, tasks, calls and meetings give every contact they are linked to, and a write of links leaves exactly the links it names.

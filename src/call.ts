@@ -4,6 +4,7 @@
 // required on create; ActivityDate is a date with no time), and page sforce_api_objects_taskstatus.htm (TaskStatus
 // supports query, and lists the statuses with IsClosed, IsDefault and SortOrder)
 import type { Call, CallCreate, CallUpdate } from '@gimble/core';
+import { activityLinks } from './activity.js';
 import { type CallContext, fail, type FeatureOf, type ObjectHandler, type Outcome } from '@gimble/core/connector';
 import { deletedWindowDays, readWrite, unreadable } from './features.js';
 import { activitySteps } from './map/activity.js';
@@ -48,7 +49,6 @@ export const calls: ObjectHandler<Call, CallCreate, CallUpdate> = {
 };
 
 const kept = { ...readWrite, clearable: false };
-const none = 0;
 
 /**
  * What calls support. A call is a closed task of the call subtype. It links to the records a task does.
@@ -63,7 +63,7 @@ export const callFeatures: FeatureOf<'call'> = {
   deletion: 'recoverable',
   deletedWindowDays,
   timePrecision: 'day',
-  maxLinks: { user: none, pipeline: none, task: none, call: none, meeting: none, note: none, email: none },
+  maxLinks: activityLinks,
   fields: {
     subject: readWrite,
     body: readWrite,

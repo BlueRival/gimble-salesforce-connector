@@ -1,4 +1,5 @@
 import type { Meeting, MeetingCreate, MeetingUpdate, RemoteId } from '@gimble/core';
+import { activityLinks } from './activity.js';
 import { type CallContext, fail, type FeatureOf, type ObjectHandler, type Outcome } from '@gimble/core/connector';
 import { salesforceId } from './api.js';
 import { messages } from './classify.js';
@@ -97,7 +98,6 @@ export const meetings: ObjectHandler<Meeting, MeetingCreate, MeetingUpdate> = {
 
 const kept = { ...readWrite, clearable: false };
 const timing = { ...kept, requiredOnCreate: true };
-const none = 0;
 
 /**
  * What meetings support. A meeting is an event. It links to the records a task does. An all-day
@@ -111,7 +111,7 @@ export const meetingFeatures: FeatureOf<'meeting'> = {
   optimisticConcurrency: true,
   deletion: 'recoverable',
   deletedWindowDays,
-  maxLinks: { user: none, pipeline: none, task: none, call: none, meeting: none, note: none, email: none },
+  maxLinks: activityLinks,
   fields: {
     subject: readWrite,
     body: readWrite,
