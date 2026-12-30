@@ -9,7 +9,7 @@
     "method": "GET",
     "url": "https://example-co.my.salesforce.com/services/data/v67.0/query",
     "query": {
-      "q": "SELECT Id, IsDeleted, WhoId, WhatId, Subject, ActivityDate, Status, Priority, IsHighPriority, OwnerId, Description, IsClosed, TaskSubtype, CompletedDateTime, CreatedDate, SystemModstamp, CallType, CallDurationInSeconds, CallDisposition, CallObject, Effort__c, Owner.Type, Who.Type, What.Type FROM Task WHERE TaskSubtype = 'Call' AND SystemModstamp >= 2026-02-01T00:00:00Z ORDER BY Id"
+      "q": "SELECT Id, IsDeleted, WhoId, WhatId, Subject, ActivityDate, Status, Priority, IsHighPriority, OwnerId, Description, IsClosed, TaskSubtype, CompletedDateTime, CreatedDate, SystemModstamp, CallType, CallDurationInSeconds, CallDisposition, CallObject, Effort__c, Owner.Type, Who.Type, What.Type FROM Task WHERE TaskSubtype = 'Call' AND IsRecurrence = false AND SystemModstamp >= 2026-02-01T00:00:00Z ORDER BY Id"
     }
   },
   "responses": [

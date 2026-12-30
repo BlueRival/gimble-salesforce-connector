@@ -30,7 +30,7 @@ const contact = '003000000000001AAA';
 const record = { Id: id, Subject: 'Send the quote', Status: 'Not Started', IsClosed: false };
 const one = (row: object) => ({ totalSize: 1, done: true, records: [row] });
 const none = { totalSize: 0, done: true, records: [] };
-const filter = "(TaskSubtype = null OR TaskSubtype != 'Call')";
+const filter = "(TaskSubtype = null OR TaskSubtype != 'Call') AND IsRecurrence = false";
 const select = 'SELECT Id, Subject, Status, Owner.Type, Who.Type, What.Type FROM Task';
 const statusQuery = 'SELECT ApiName, IsClosed, IsDefault FROM TaskStatus ORDER BY SortOrder';
 const statuses = {

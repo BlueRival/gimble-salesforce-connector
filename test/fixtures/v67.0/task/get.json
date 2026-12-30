@@ -8,7 +8,7 @@
     "method": "GET",
     "url": "https://example-co.my.salesforce.com/services/data/v67.0/query",
     "query": {
-      "q": "SELECT Id, IsDeleted, WhoId, WhatId, Subject, ActivityDate, Status, Priority, IsHighPriority, OwnerId, Description, IsClosed, TaskSubtype, CompletedDateTime, CreatedDate, SystemModstamp, Effort__c, Owner.Type, Who.Type, What.Type FROM Task WHERE Id = '00T000000000001AAA' AND (TaskSubtype = null OR TaskSubtype != 'Call')"
+      "q": "SELECT Id, IsDeleted, WhoId, WhatId, Subject, ActivityDate, Status, Priority, IsHighPriority, OwnerId, Description, IsClosed, TaskSubtype, CompletedDateTime, CreatedDate, SystemModstamp, Effort__c, Owner.Type, Who.Type, What.Type FROM Task WHERE Id = '00T000000000001AAA' AND (TaskSubtype = null OR TaskSubtype != 'Call') AND IsRecurrence = false"
     }
   },
   "responses": [

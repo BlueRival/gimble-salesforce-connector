@@ -40,7 +40,7 @@ export const callUnified: UnifiedFields = {
 };
 
 /** The task rows that are calls. */
-export const callFilter = "TaskSubtype = 'Call'";
+export const callFilter = "TaskSubtype = 'Call' AND IsRecurrence = false";
 
 /** The columns to read for a call. */
 export const callColumns = activityColumns;

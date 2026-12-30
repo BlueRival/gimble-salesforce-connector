@@ -135,7 +135,7 @@ describe('callSent', () => {
 
 describe('the rows that are calls', () => {
   it('are the task rows with the call subtype, read with the kinds of their owner and links', () => {
-    expect(callFilter).toBe("TaskSubtype = 'Call'");
+    expect(callFilter).toBe("TaskSubtype = 'Call' AND IsRecurrence = false");
     expect(callColumns(['Subject'])).toEqual(['Subject', 'Owner.Type', 'Who.Type', 'What.Type']);
   });
 });
