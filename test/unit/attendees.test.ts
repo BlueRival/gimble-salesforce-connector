@@ -93,6 +93,25 @@ describe('attendeeWrites', () => {
     });
   });
 
+  it('keeps the link of a contact the meeting is about, whoever is invited', () => {
+    const linked = { Id: '0RE1', RelationId: ada, Status: null, IsInvitee: false, IsParent: true };
+    const both = { ...linked, Status: 'Accepted', IsInvitee: true };
+    const patch = (...records: readonly object[]) => ({
+      method: 'PATCH',
+      body: { allOrNone: true, records: records.map((record) => ({ attributes, id: '0RE1', ...record })) },
+    });
+    expect(writes([linked], [])).toEqual({ ok: true, value: [] });
+    expect(writes([linked], [attendee('contact', ada, 'accepted')])).toMatchObject({
+      ok: true,
+      value: [patch({ IsInvitee: true, Status: 'Accepted' })],
+    });
+    expect(writes([both], [])).toMatchObject({ ok: true, value: [patch({ IsInvitee: false })] });
+    expect(writes([both], [attendee('contact', ada, 'none')])).toMatchObject({
+      ok: true,
+      value: [patch({ IsInvitee: false }), patch({ IsInvitee: true, Status: 'New' })],
+    });
+  });
+
   it('refuses an attendee who is only an address, a record that is no person, and more than one call takes', () => {
     const refused = (path: string) => ({ ok: false, error: { issues: [{ path }] } });
     const stranger = MeetingAttendee.parse({ email: 'ada@example.com' });

@@ -145,14 +145,17 @@ describe('the attendees of a meeting', () => {
   const links = [{ objectType: 'contact', id: contact }];
   const partsOf = (request: HttpRequest | undefined) =>
     Composite.parse(request?.body).value.compositeRequest.map(({ method, body }) => [method, body?.records ?? 'own']);
+  const bodiesOf = (request: HttpRequest | undefined) =>
+    Composite.parse(request?.body).value.compositeRequest.map(({ body }) => body);
   const invited = (RelationId: string, Status: string) => ({ Id: `0RE${RelationId}`, RelationId, Status });
   const attributes = { type: 'EventRelation' };
 
-  it('are invited in the call that creates the meeting', async () => {
+  it('are invited in the call that creates the meeting, before it is linked to one of them', async () => {
     const answer = {
       compositeResponse: [
         { body: { id }, httpStatusCode: 201 },
         { body: [], httpStatusCode: 200 },
+        { body: null, httpStatusCode: 204 },
       ],
     };
     const { http, sent } = fakeHttp([answer, one(record)]);
@@ -162,7 +165,34 @@ describe('the attendees of a meeting', () => {
     expect(partsOf(sent[0])).toEqual([
       ['POST', 'own'],
       ['POST', [row(contact), row(user)]],
+      ['PATCH', 'own'],
     ]);
+    const [event, , link] = bodiesOf(sent[0]);
+    expect(event).not.toHaveProperty('WhoId');
+    expect(link).toEqual({ WhoId: contact, WhatId: null });
+  });
+
+  it('are changed before the links, which would take the row of a contact away', async () => {
+    const linked = { ...invited(contact, 'New'), Status: null, IsInvitee: false, IsParent: true };
+    const { http, sent } = fakeHttp([one(linked), found, {}, one(record)]);
+    const company = '001000000000001AAA';
+    const toCompany = [{ objectType: 'company', id: company }];
+    const changes = MeetingUpdate.parse({ subject: 'Moved', links: toCompany, attendees: attendees.slice(0, 1) });
+    expect(await meetings.update?.(callContext(http, cache), id, { changes, options: {} })).toMatchObject({ ok: true });
+    expect(bodiesOf(sent[2])).toEqual([
+      { Subject: 'Moved' },
+      expect.objectContaining({ records: [{ attributes, id: linked.Id, IsInvitee: true, Status: 'New' }] }),
+      { WhoId: null, WhatId: company },
+    ]);
+  });
+
+  it('are not written when the links beside them are refused', async () => {
+    const { http, sent } = fakeHttp([]);
+    const two = [...links, { objectType: 'contact', id: user }];
+    const input = MeetingCreate.parse({ ...timing, attendees, links: two });
+    const got = await meetings.create?.(callContext(http, cache), input);
+    expect(got).toMatchObject({ ok: false, error: { issues: [{ path: 'links' }] } });
+    expect(sent).toEqual([]);
   });
 
   it('are compared with who is invited on an update, and get their answers again when the time changes', async () => {
@@ -171,7 +201,7 @@ describe('the attendees of a meeting', () => {
     const accepted = [{ ref: { objectType: 'contact', id: contact }, response: 'accepted' }];
     const changes = MeetingUpdate.parse({ startAt: '2026-03-05T09:00:00Z', attendees: accepted });
     expect(await meetings.update?.(callContext(http, cache), id, { changes, options: {} })).toMatchObject({ ok: true });
-    expect(sent[1]?.query).toEqual({ q: `SELECT Id, RelationId, Status FROM EventRelation WHERE EventId = '${id}'` });
+    expect(sent[1]?.query).toEqual({ q: `SELECT FIELDS(STANDARD) FROM EventRelation WHERE EventId = '${id}'` });
     expect(partsOf(sent[3])).toEqual([
       ['PATCH', 'own'],
       ['PATCH', [{ attributes, id: `0RE${contact}`, Status: 'Accepted' }]],

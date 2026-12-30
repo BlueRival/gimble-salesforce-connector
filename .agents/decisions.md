@@ -119,9 +119,14 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     match the list in one composite call with `allOrNone`, as for the contact roles of a deal. An answer that is not given
     stays. An update cannot set `New` again, so such a person is removed and invited again. The vendor sets every answer
     to `New` when the time changes, so a write of both sends the answers again. An attendee with no record is
-    `validation_failed`, and the vendor refuses the owner. Without Shared Activities there is no `IsInvitee` column;
-    with it, the rows may also hold the people and records the meeting is about, which is not checked. Unsettled: group events and
-    event series.
+    `validation_failed`, and the vendor refuses the owner. Without Shared Activities there is no `IsInvitee` or
+    `IsParent` column, and every row is an invitee. With it, seen in an org on 2026-12-30, the contacts the meeting is
+    linked to are rows too (`IsParent` true, `IsInvitee` false, no `Status`), and a person has one row: a second is
+    refused with `DUPLICATE_VALUE`, and deleting the row of a linked contact takes the link away. So a linked contact is
+    invited, or no longer invited, by a change of `IsInvitee`, which may name any status, `New` included. The rows are
+    read with `FIELDS(STANDARD)`, which gives the two columns where they exist. A write of `WhoId` makes or takes away
+    rows, so it goes last in the composite call when a write also names attendees. Unsettled: group events and event
+    series.
   - note: `Note`, and `ContentNote` in an org that has enhanced notes (below). In `Note`, `subject` is `Title`, which the vendor requires, `body` is
     `Body`, `ownerId` is `OwnerId` (always a user). `ParentId` is the one link: an account is a company, and a contact,
     lead or opportunity is itself (`Parent.Type` says which; any other parent is left out). The vendor sets `ParentId`

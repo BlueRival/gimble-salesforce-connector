@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.25 - 2026-12-30
+
+- Fixed: changing the attendees of a meeting no longer removes its linked contacts, and a contact can be both linked and invited, in orgs with Shared Activities on.
+
 ## 0.0.24 - 2026-12-30
 
 - Breaking: `Salesforce` replaces the earlier exports, and needs `@gimble/core` 0.0.208 or later.
