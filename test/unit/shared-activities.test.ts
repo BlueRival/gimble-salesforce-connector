@@ -1,10 +1,11 @@
 import { CallUpdate, FieldDefinition, MeetingUpdate, RemoteId, TaskCreate, TaskUpdate } from '@gimble/core';
-import { type FieldCache, type HttpRequest, TenantSettings } from '@gimble/core/connector';
+import { type FieldCache, type HttpRequest, type ObjectFeatures, TenantSettings } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { calls } from '../../src/call.js';
-import { meetings } from '../../src/meeting.js';
-import { tasks } from '../../src/task.js';
+import { narrowActivities } from '../../src/activity.js';
+import { callFeatures, calls } from '../../src/call.js';
+import { meetingFeatures, meetings } from '../../src/meeting.js';
+import { taskFeatures, tasks } from '../../src/task.js';
 import { callContext, fakeHttp } from './http.js';
 
 // An org with Shared Activities on: an activity can be on several contacts. Such an org has the field WhoCount.
@@ -105,5 +106,34 @@ describe('an activity on several contacts', () => {
     const got = await tasks.update?.(callContext(http, cache), id, { changes, options: {} });
     expect(got).toMatchObject({ ok: false, error: { code: 'validation_failed', issues: [{ path: 'links' }] } });
     expect(sent).toHaveLength(1);
+  });
+});
+
+describe('narrowActivities', () => {
+  const features: ObjectFeatures = { task: taskFeatures, call: callFeatures, meeting: meetingFeatures };
+  const failing = (code: 'permission_denied' | 'unavailable'): FieldCache => ({
+    ...cache,
+    definitions: async () => ({ ok: false, error: { code, message: 'no', retryable: false } }),
+  });
+  const limits = (contact: number) => ({ maxLinks: { lead: 1, company: 1, deal: 1, contact, task: 0 } });
+
+  it('says that an activity takes 50 contacts where the org has Shared Activities', async () => {
+    const got = await narrowActivities({ fields: cache }, features);
+    expect(got).toMatchObject({ ok: true, value: { task: limits(50), call: limits(50), meeting: limits(50) } });
+  });
+
+  it('says that it takes one where the org has not, or the user may not see activities', async () => {
+    const without: FieldCache = {
+      ...cache,
+      definitions: async () => ({ ok: true, value: definitions.slice(0, 1) }),
+    };
+    for (const fields of [without, failing('permission_denied')]) {
+      const got = await narrowActivities({ fields }, features);
+      expect(got).toMatchObject({ ok: true, value: { task: limits(1), call: limits(1), meeting: limits(1) } });
+    }
+  });
+
+  it('reports any other failure', async () => {
+    expect(await narrowActivities({ fields: failing('unavailable') }, features)).toMatchObject({ ok: false });
   });
 });

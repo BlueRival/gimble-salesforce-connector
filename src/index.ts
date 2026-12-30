@@ -1,4 +1,5 @@
 import { type ConnectorVersion, type CrmConnector, UsageError } from '@gimble/core/connector';
+import { narrowActivities } from './activity.js';
 import { API_VERSION } from './api.js';
 import { authFor } from './auth.js';
 import { companies, companyFeatures } from './company.js';
@@ -46,7 +47,10 @@ const version: ConnectorVersion = {
     email: emails,
   },
   fields,
-  narrow: narrowNotes,
+  narrow: async (ctx, features) => {
+    const narrowed = await narrowActivities(ctx, features);
+    return narrowed.ok ? narrowNotes(ctx, narrowed.value) : narrowed;
+  },
 };
 
 function checked(given: SalesforceOptions): Options {
