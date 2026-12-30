@@ -17,7 +17,7 @@ import {
 import { authorizeUrl, LOGIN_HOST, revokeUrl } from './api.js';
 import { classify } from './classify.js';
 import type { Options } from './options.js';
-import { clientCredentials, renewOwnApp } from './own-app.js';
+import { certificate, clientCredentials, renewOwnApp } from './own-app.js';
 import { askToken, credentialsOf, post, signedIn } from './token.js';
 import type { Token } from './vendor/auth.js';
 
@@ -72,6 +72,7 @@ export function authFor(options: Options): ConnectorAuth {
     apply,
     revoke,
     clientCredentials,
+    certificate,
     ...(app === undefined ? {} : { oauth: app.oauth }),
     refresh: async (ctx, credentials) => {
       const renew = renewOwnApp(credentials);
