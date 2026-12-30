@@ -45,8 +45,11 @@ export const taskUnified: UnifiedFields = {
   WhatId: 'links',
 };
 
-/** The tasks that are tasks: a call is a task row too, and is read as a call. */
-export const taskFilter = "(TaskSubtype = null OR TaskSubtype != 'Call')";
+/**
+ * The tasks that are tasks: a call is a task row too, and is read as a call. A recurring task has a row for the series,
+ * with no date, next to one for each date. Only those with a date are tasks.
+ */
+export const taskFilter = "(TaskSubtype = null OR TaskSubtype != 'Call') AND IsRecurrence = false";
 
 /** The columns to read for a task. */
 export const taskColumns = activityColumns;

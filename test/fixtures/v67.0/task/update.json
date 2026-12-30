@@ -17,7 +17,7 @@
     "method": "GET",
     "url": "https://example-co.my.salesforce.com/services/data/v67.0/query",
     "query": {
-      "q": "SELECT Id FROM Task WHERE Id = '00T000000000001AAA' AND (TaskSubtype = null OR TaskSubtype != 'Call')"
+      "q": "SELECT Id FROM Task WHERE Id = '00T000000000001AAA' AND (TaskSubtype = null OR TaskSubtype != 'Call') AND IsRecurrence = false"
     }
   },
   "responses": [

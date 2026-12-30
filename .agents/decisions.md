@@ -77,7 +77,7 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     `unsupported`). A record type with `available` false is archived, and so is `default` when the user has a default
     record type: a write that puts a deal in it is `validation_failed`, and one for a deal that is in it leaves it there. A stage's id is its `ApiName`, the value an
     opportunity's `StageName` holds; its name is `MasterLabel`; its probability is `DefaultProbability`.
-  - task: `Task` rows matching `(TaskSubtype = null OR TaskSubtype != 'Call')`, with the null branch written out
+  - task: `Task` rows matching `(TaskSubtype = null OR TaskSubtype != 'Call') AND IsRecurrence = false`, with the null branch written out
     because the SOQL reference does not say whether `!=` matches null. Every query, read-back, update and delete is
     limited to those rows: an update or a delete first runs `SELECT Id FROM Task WHERE Id = ... AND <filter>`, and
     no row is `not_found`. `subject` is `Subject`, `body` `Description`, `due` `ActivityDate` (`dueKinds: ['date']`;
@@ -94,7 +94,7 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     Unsettled: Shared
     Activities (`TaskWhoIds`, more than one person per task); recurring tasks, whose `ActivityDate` cannot be set;
     links to `What` objects other than accounts and opportunities.
-  - call: `Task` rows matching `TaskSubtype = 'Call'`, limited as for tasks. `subject` is `Subject`, `body`
+  - call: `Task` rows matching `TaskSubtype = 'Call' AND IsRecurrence = false`, limited as for tasks. `subject` is `Subject`, `body`
     `Description`, `ownerId` `OwnerId` (as for tasks), `at` `ActivityDate` as midnight UTC (`timePrecision: 'day'`;
     a call with no `ActivityDate` reads the UTC day of `CreatedDate`), `direction` `CallType` (`Inbound`,
     `Outbound`; `Internal` is left out), `durationSeconds` `CallDurationInSeconds`, `outcome` `CallDisposition` (free
@@ -217,7 +217,8 @@ connect/organization`, because no object of an org with one currency holds it (s
     `duplicate`, and so is `DUPLICATE_VALUE`, the code of a unique field.
   - The list of deleted records takes an end time inside the coming minute.
   - A task's `Status` has the same `ApiName` as label. `TaskWhoIds` is no column unless Shared Activities is on.
-  - A recurring task is one row for the series, with no `ActivityDate`, and one dated task for each occurrence. A call
+  - A recurring task is one row for the series, with no `ActivityDate`, and one dated task for each occurrence, and
+    so is a recurring call. The row of the series (`IsRecurrence` true) is left out. A call
     made without a date has no `ActivityDate`.
   - An all-day meeting of two days has 2,880 minutes. An answer of an invitee cannot be changed back to `New`.
   - A checkbox is never empty: `null` is refused, so a cleared one is sent as `false`.

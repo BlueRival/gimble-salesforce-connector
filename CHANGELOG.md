@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.26 - 2026-12-30
+
+- Fixed: a recurring task or call no longer appears one extra time without a date.
+
 ## 0.0.25 - 2026-12-30
 
 - Fixed: changing the attendees of a meeting no longer removes its linked contacts, and a contact can be both linked and invited, in orgs with Shared Activities on.

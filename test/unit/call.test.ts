@@ -30,7 +30,7 @@ const contact = '003000000000001AAA';
 const record = { Id: id, Subject: 'Call about the renewal', ActivityDate: '2026-03-04' };
 const one = (row: object) => ({ totalSize: 1, done: true, records: [row] });
 const none = { totalSize: 0, done: true, records: [] };
-const filter = "TaskSubtype = 'Call'";
+const filter = "TaskSubtype = 'Call' AND IsRecurrence = false";
 const select = 'SELECT Id, Subject, ActivityDate, Owner.Type, Who.Type, What.Type FROM Task';
 const statusQuery = 'SELECT ApiName, IsClosed, IsDefault FROM TaskStatus ORDER BY SortOrder';
 const statuses = (closed: readonly object[]) => ({
