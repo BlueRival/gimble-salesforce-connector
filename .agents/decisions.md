@@ -141,8 +141,9 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     refused with `DUPLICATE_VALUE`, and deleting the row of a linked contact takes the link away. So a linked contact is
     invited, or no longer invited, by a change of `IsInvitee`, which may name any status, `New` included. The rows are
     read with `FIELDS(STANDARD)`, which gives the two columns where they exist. A write of `WhoId` makes or takes away
-    rows, so it goes last in the composite call when a write also names attendees. Unsettled: group events and event
-    series.
+    rows, so it goes last in the composite call when a write also names attendees. Seen in the same org: an
+    event with an invitee has `IsGroupEvent` true. A series made with `Recurrence2PatternText` becomes one `Event` row
+    for each day within about a second, so each day is a meeting of its own, and deleting the first leaves the others.
   - note: `Note`, and `ContentNote` in an org that has enhanced notes (below). In `Note`, `subject` is `Title`, which the vendor requires, `body` is
     `Body`, `ownerId` is `OwnerId` (always a user). `ParentId` is the one link: an account is an organization, and a contact,
     lead or opportunity is itself (`Parent.Type` says which; any other parent is left out). The vendor sets `ParentId`
