@@ -1,5 +1,9 @@
 # Change log
 
+## 0.1.1 - 2026-12-31
+
+- Fixed: a Salesforce person account is a contact only, with its deals and activities linked to that contact, and it can be deleted.
+
 ## 0.1.0 - 2026-12-31
 
 - `companies` are now `organizations`, and every name with company in it follows, such as `organizationId`.
