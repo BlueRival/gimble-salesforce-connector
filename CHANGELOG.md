@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.0 - 2026-12-31
+
+- `companies` are now `organizations`, and every name with company in it follows, such as `organizationId`.
+- Every organization has the type `company`.
+- Needs `@gimble/core` 0.1.
+
 ## 0.0.32 - 2026-12-31
 
 - Sign in with a certificate of an app in the customer's own org.
