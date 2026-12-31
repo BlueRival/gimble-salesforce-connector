@@ -16,8 +16,9 @@
 
 ## Setup
 
-There are two ways to link an org. In the browser, people sign in through an app of yours, which steps 2 and 3 set up. With
-a client id and secret, your customer makes an app in their own org and nobody signs in, so you can skip step 2.
+There are three ways to link an org. In the browser, people sign in through an app of yours, which steps 2 and 3 set up. With
+a client id and secret, your customer makes an app in their own org and nobody signs in. A certificate does the same with a private key in place of
+the secret. For these two you can skip step 2.
 
 For the first, you need a Salesforce org to register your app in, on Professional, Enterprise, Performance, Unlimited or Developer Edition,
 and a user with the permission "Create, edit, and delete External Client Apps". A Developer Edition org is free.
@@ -108,6 +109,17 @@ const made = await salesforce.auth.clientCredentials.create({
 // { ok: true, id: '...' }
 ```
 
+With a certificate, whose private key you pass in PEM form:
+
+```js
+const made = await salesforce.auth.certificate.create({
+  myDomain: 'example.my.salesforce.com',
+  clientId: '...',
+  username: 'integration@example.com',
+  privateKey: '...',
+});
+```
+
 Then read and write:
 
 ```js
@@ -131,13 +143,23 @@ With a client id and secret, an admin of their org does this once:
    rights of that user, who needs access to the API.
 4. Give you the consumer key, the consumer secret, and the My Domain address, which is in Setup under **My Domain**.
 
+With a certificate, an admin does this once:
+
+1. Make the app as above, with the scopes that show `api` and `refresh_token` in parentheses.
+2. In the app's **Settings**, under **Flow Enablement**, select **Enable JWT Bearer Flow** and upload the certificate that
+   belongs to the private key.
+3. In the app's **Policies**, set **Permitted Users** to **Admin approved users are pre-authorized**, and add a profile or
+   permission set of the user the link works as.
+4. Give you the consumer key, the username, and the My Domain address.
+
 ### How the sign-in behaves
 
 - Every request goes to the org's own host, which Salesforce names at sign-in.
 - Salesforce does not say when an access token expires: it lasts as long as the org's session timeout. When a request
   is refused for the token, the connector gets a new one with the refresh token. Revoking a link revokes the refresh
   token, which ends its access tokens too.
-- A link with a client id and secret has no refresh token. The connector asks for each new token with the id and secret, which
+- A link with a client id and secret, or with a certificate, has no refresh token. The connector asks for each new token with
+  the values you passed, which
   the core stores encrypted. Deleting the link ends its access token.
 
 ## Request limits

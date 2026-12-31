@@ -2,6 +2,7 @@ import { type Credentials, fail, type HttpClient } from '@gimble/core/connector'
 import { describe, expect, it } from 'vitest';
 import { authFor } from '../../src/auth.js';
 import { authContext, fakeHttp } from './http.js';
+import { privatePem } from './rsa.js';
 
 const host = 'example-co.my.salesforce.com';
 const values = { myDomain: host, clientId: 'client-2', clientSecret: 'secret-2' };
@@ -111,5 +112,44 @@ describe('client credentials', () => {
       body: { kind: 'form', value: form },
     });
     expect(got).toEqual({ ok: true, value: { ...kept, accessToken: 'access-2' } });
+  });
+});
+
+describe('certificate', () => {
+  const answers = { myDomain: host, clientId: 'client-2', username: 'ada@example.test', privateKey: privatePem };
+
+  function signIn() {
+    const { certificate, refresh } = authFor({});
+    if (!certificate || !refresh) throw new Error('certificate');
+    return { ...certificate, refresh };
+  }
+
+  it('asks for a token with a signed token and nothing else, and again for the next one', async () => {
+    const { http, sent } = fakeHttp([token, { ...token, access_token: 'access-2' }]);
+    const got = await signIn().signIn(authContext(http), answers);
+    if (!got.ok) throw new Error(got.error.message);
+    const next = await signIn().refresh(authContext(http), got.value.credentials);
+    expect(next).toMatchObject({
+      ok: true,
+      value: { accessToken: 'access-2', attributes: { username: 'ada@example.test', privateKey: privatePem.trim() } },
+    });
+    const body = {
+      kind: 'form',
+      value: {
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion: expect.stringMatching(/^[\w-]+\.[\w-]+\.[\w-]+$/),
+      },
+    };
+    expect(sent.map((request) => [request.url, request.body])).toEqual([
+      [`https://${host}/services/oauth2/token`, body],
+      [`https://${host}/services/oauth2/token`, body],
+    ]);
+  });
+
+  it('names the field of a key that cannot be read, and sends nothing', async () => {
+    const { http, sent } = fakeHttp([]);
+    const got = await signIn().signIn(authContext(http), { ...answers, privateKey: 'secret' });
+    expect(got).toMatchObject({ ok: false, error: { code: 'validation_failed', issues: [{ path: 'privateKey' }] } });
+    expect(sent).toEqual([]);
   });
 });

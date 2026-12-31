@@ -253,6 +253,9 @@ connect/organization`, because no object of an org with one currency holds it (s
   refresh token and no end, so the connector keeps the answers in the attributes of the credentials and asks again with them.
   A missing "run as" user gives 400 `invalid_grant`, a wrong secret 400 `invalid_client`, a wrong
   key 400 `invalid_client_id`. While the session of the token lasts, asking again gives the same token.
+- Certificate (JWT bearer), seen on 2026-12-30: works on My Domain and on login.salesforce.com, with `aud` set to either. The
+  connector uses My Domain for both sign-ins of a customer's own app, which should also fit a sandbox (not tried). The answer
+  has no refresh token and no end. A user who may not use the app and one who does not exist both give 400 `invalid_grant`.
 - Unsettled: sandbox login host and sandbox My Domain pattern; whether one token can reach more than one org; Retry-After
   on limit errors. Each needs another org. A contact role subquery gave 210 rows in one answer, seen on 2026-12-30.
 - Settled in an org on 2026-12-27: the limit header is `sforce-limit-info: api-usage=1/15000`. A subquery gave 200 contact

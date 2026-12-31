@@ -1,9 +1,28 @@
 import { fileURLToPath } from 'node:url';
-import { type ContractReport, contractChecks, loadFixtures, runConnectorContract } from '@gimble/core/testkit';
+import {
+  type ContractReport,
+  contractChecks,
+  type Fixtures,
+  loadFixtures,
+  runConnectorContract,
+} from '@gimble/core/testkit';
 import { expect, test } from 'vitest';
 import { Salesforce } from '../../src/index.js';
+import { privatePem } from '../unit/rsa.js';
 
-const fixtures = await loadFixtures(fileURLToPath(new URL('../fixtures', import.meta.url)));
+/** Gives the sign-in with a certificate a key made for this run. */
+function withKey(fixtures: Fixtures): Fixtures {
+  return Object.fromEntries(
+    Object.entries(fixtures).map(([version, own]) => {
+      const { certificate, ...signIn } = own.signIn;
+      if (certificate === undefined) return [version, own];
+      const values = { ...certificate.values, privateKey: privatePem };
+      return [version, { ...own, signIn: { ...signIn, certificate: { ...certificate, values } } }];
+    }),
+  );
+}
+
+const fixtures = withKey(await loadFixtures(fileURLToPath(new URL('../fixtures', import.meta.url))));
 const connector = new Salesforce({ clientId: 'client-1', clientSecret: 'secret-1' });
 
 // One run of the suite, shared by the tests of its checks. The first test to ask pays for the run.

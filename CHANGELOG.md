@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.32 - 2026-12-31
+
+- Sign in with a certificate of an app in the customer's own org.
+
 ## 0.0.31 - 2026-12-31
 
 - Sign in with the client id and secret of an app in the customer's own org.
