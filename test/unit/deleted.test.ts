@@ -4,7 +4,7 @@ import { deletedPage } from '../../src/deleted.js';
 import { callContext, fakeHttp, instanceUrl } from './http.js';
 
 const deal = { objectType: 'deal', sobject: 'Opportunity' } as const;
-const company = { objectType: 'company', sobject: 'Account', mergeColumn: 'MasterRecordId' } as const;
+const organization = { objectType: 'organization', sobject: 'Account', mergeColumn: 'MasterRecordId' } as const;
 const task = { objectType: 'task', sobject: 'Task', where: "TaskSubtype != 'Call'" } as const;
 const since = Instant.parse('2025-12-20T00:00:00.000Z');
 
@@ -72,11 +72,11 @@ describe('deletedPage', () => {
     ]);
     const deletions = [entry(kept, '2025-12-21T00:00:00.000+0000'), entry(merged, '2025-12-22T00:00:00.000+0000')];
     const { http, sent } = fakeHttp([log(deletions), bin]);
-    const got = await deletedPage(company, callContext(http), { since });
+    const got = await deletedPage(organization, callContext(http), { since });
     expect(sent[1]).toMatchObject({
       url: `${instanceUrl}/services/data/v67.0/queryAll`,
       query: { q: `SELECT Id, MasterRecordId FROM Account WHERE Id IN ('${kept}', '${merged}')` },
-      operation: 'company.list_deleted',
+      operation: 'organization.list_deleted',
     });
     expect(got).toMatchObject({
       ok: true,
@@ -120,7 +120,7 @@ describe('deletedPage', () => {
 
   it('makes no other call when nothing was deleted', async () => {
     const { http, sent } = fakeHttp([log([])]);
-    expect(await deletedPage(company, callContext(http), { since })).toEqual({ ok: true, value: { items: [] } });
+    expect(await deletedPage(organization, callContext(http), { since })).toEqual({ ok: true, value: { items: [] } });
     expect(sent).toHaveLength(1);
   });
 
@@ -129,7 +129,7 @@ describe('deletedPage', () => {
     expect(await deletedPage(deal, callContext(unreadable.http), { since })).toMatchObject({ ok: false });
     const deletions = [entry('001000000000001AAA', '2025-12-21T00:00:00.000+0000')];
     const bin = fakeHttp([log(deletions), { records: 'none' }]);
-    expect(await deletedPage(company, callContext(bin.http), { since })).toMatchObject({ ok: false });
+    expect(await deletedPage(organization, callContext(bin.http), { since })).toMatchObject({ ok: false });
     const kinds = fakeHttp([log(deletions), rows([]), { records: 'none' }]);
     expect(await deletedPage(task, callContext(kinds.http), { since })).toMatchObject({ ok: false });
     const untimed = fakeHttp([log([entry(idOf(1), 'yesterday')])]);

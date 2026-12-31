@@ -32,7 +32,7 @@ const definitions = [
 const view = { definitions, settings: TenantSettings.parse({ defaultCurrency: 'USD' }) };
 
 const contact = '003000000000001AAA';
-const company = '001000000000001AAA';
+const organization = '001000000000001AAA';
 
 const call = (extra: object = {}) =>
   SObject.parse({
@@ -50,7 +50,7 @@ const call = (extra: object = {}) =>
     Owner: { attributes: { type: 'Name' }, Type: 'User' },
     WhoId: contact,
     Who: { attributes: { type: 'Name' }, Type: 'Contact' },
-    WhatId: company,
+    WhatId: organization,
     What: { attributes: { type: 'Name' }, Type: 'Account' },
     Region__c: 'West',
     ...extra,
@@ -70,7 +70,7 @@ describe('callOf', () => {
       ownerId: '005000000000001AAA',
       links: [
         { objectType: 'contact', id: contact },
-        { objectType: 'company', id: company },
+        { objectType: 'organization', id: organization },
       ],
       at: '2026-03-04T00:00:00.000Z',
       direction: 'outbound',

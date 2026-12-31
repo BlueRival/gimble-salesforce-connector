@@ -1,11 +1,11 @@
-// How Salesforce accounts become unified companies and back, written from:
+// How Salesforce accounts become unified organizations and back, written from:
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/ (the Object Reference),
 // page sforce_api_objects_account.htm (Name, Website, Industry, Description, NumberOfEmployees, AnnualRevenue,
 // ParentId, OwnerId, Phone, Fax; BillingStreet and ShippingStreet are text areas, and the other parts of the two
 // addresses are fields of their own)
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/system_fields.htm
 // (CreatedDate, SystemModstamp)
-import { Company, type CompanyUpdate, Decimal, type JsonObject } from '@gimble/core';
+import { Organization, type OrganizationUpdate, Decimal, type JsonObject } from '@gimble/core';
 import { domainToWebsite, normalizeDomain, type Outcome } from '@gimble/core/connector';
 import type { SObject } from '../vendor/sobject.js';
 import { accountPoints, accountUnified } from './account.js';
@@ -31,7 +31,7 @@ const textFields = {
   website: 'Website',
   industry: 'Industry',
   description: 'Description',
-  parentCompanyId: 'ParentId',
+  parentOrganizationId: 'ParentId',
   ownerId: 'OwnerId',
 } as const;
 
@@ -56,9 +56,10 @@ function detailsOf(record: SObject, view: View) {
   };
 }
 
-/** The unified company of an account. Accounts have no status, so every one is active. */
-export function companyOf(record: SObject, view: View): Company {
-  return Company.parse({
+/** The unified organization of an account. Accounts have no status, so every one is active. */
+export function organizationOf(record: SObject, view: View): Organization {
+  return Organization.parse({
+    type: 'company',
     id: record.Id,
     ...entry('createdAt', instantOf(text(record, 'CreatedDate'))),
     ...entry('updatedAt', instantOf(text(record, 'SystemModstamp'))),
@@ -72,7 +73,7 @@ export function companyOf(record: SObject, view: View): Company {
   });
 }
 
-function detailsSent(changes: CompanyUpdate): Part {
+function detailsSent(changes: OrganizationUpdate): Part {
   const { annualRevenue, employeeCount } = changes;
   const texts = Object.entries(textFields).flatMap(([field, key]) => {
     const value = Object.entries(changes).find(([name]) => name === field)?.[1];
@@ -86,8 +87,12 @@ function detailsSent(changes: CompanyUpdate): Part {
   return { ok: true, value };
 }
 
-/** The account fields to send for a create or an update of a company. The fields to clear are emptied first. */
-export function accountSent(given: CompanyUpdate, view: View, emptied: readonly string[] = []): Outcome<JsonObject> {
+/** The account fields to send for a create or an update of an organization. The fields to clear are emptied first. */
+export function accountSent(
+  given: OrganizationUpdate,
+  view: View,
+  emptied: readonly string[] = [],
+): Outcome<JsonObject> {
   const written = domainToWebsite({ changes: given, clear: emptied });
   if (!written.ok) return written;
   const { changes, clear } = written.value;

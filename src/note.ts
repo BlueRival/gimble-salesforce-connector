@@ -101,7 +101,7 @@ const unlinked = { user: none, pipeline: none, task: none, call: none, meeting: 
 
 /**
  * What notes support in an org with enhanced notes. A note has a title, which it needs, and is on any number of
- * companies, contacts, leads and deals.
+ * organizations, contacts, leads and deals.
  */
 export const noteFeatures: FeatureOf<'note'> = {
   modifiedSince: 'best_effort',
@@ -121,12 +121,12 @@ export const noteFeatures: FeatureOf<'note'> = {
 };
 
 /**
- * What notes support in an org with classic notes only. A note is on exactly one company, contact, lead or deal, given
- * when it is created, and keeps no HTML.
+ * What notes support in an org with classic notes only. A note is on exactly one organization, contact, lead or deal,
+ * given when it is created, and keeps no HTML.
  */
 const classicFeatures: FeatureOf<'note'> = {
   ...noteFeatures,
-  maxLinks: { ...unlinked, company: one, contact: one, lead: one, deal: one },
+  maxLinks: { ...unlinked, organization: one, contact: one, lead: one, deal: one },
   fields: { ...noteFeatures.fields, bodyHtml: unreadable, links: { ...links, writable: 'create_only' } },
 };
 

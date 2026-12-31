@@ -207,7 +207,7 @@
       "required": true,
       "readOnly": false,
       "referenceTo": [
-        "company",
+        "organization",
         "contact",
         "lead",
         "deal"

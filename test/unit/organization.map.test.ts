@@ -1,12 +1,12 @@
-import { CompanyUpdate, CurrencyCode, FieldDefinition } from '@gimble/core';
+import { OrganizationUpdate, CurrencyCode, FieldDefinition } from '@gimble/core';
 import { TenantSettings } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
-import { accountSent, companyOf } from '../../src/map/company.js';
+import { accountSent, organizationOf } from '../../src/map/organization.js';
 import { SObject } from '../../src/vendor/sobject.js';
 
 const define = (key: string, type: string, rest: object = {}) =>
   FieldDefinition.parse({
-    objectType: 'company',
+    objectType: 'organization',
     key,
     label: key,
     type,
@@ -62,9 +62,9 @@ const account = SObject.parse({
   SystemModstamp: '2026-02-03T04:05:06.000+0000',
 });
 
-describe('companyOf', () => {
+describe('organizationOf', () => {
   it('maps an account, with the domain from the website and the street split into lines', () => {
-    expect(companyOf(account, view)).toEqual({
+    expect(organizationOf(account, view)).toEqual({
       id: '001000000000001AAA',
       createdAt: '2026-01-02T03:04:05.000Z',
       updatedAt: '2026-02-03T04:05:06.000Z',
@@ -88,6 +88,7 @@ describe('companyOf', () => {
           countryCode: 'US',
         },
       ],
+      type: 'company',
       status: 'active',
       customFields: {
         Rating: { type: 'enum', value: 'Hot' },
@@ -99,7 +100,10 @@ describe('companyOf', () => {
 
   it('reads amounts in the currency of the record when the org has more than one', () => {
     const euros = SObject.parse({ ...account, CurrencyIsoCode: 'EUR' });
-    const got = companyOf(euros, { definitions: [...definitions, define('CurrencyIsoCode', 'enum')], settings: usd });
+    const got = organizationOf(euros, {
+      definitions: [...definitions, define('CurrencyIsoCode', 'enum')],
+      settings: usd,
+    });
     expect(got.annualRevenue).toEqual({ amount: '1500000', currency: 'EUR' });
     expect(got).toMatchObject({
       customFields: { Budget__c: { type: 'money', value: { amount: '2000', currency: 'EUR' } } },
@@ -107,13 +111,14 @@ describe('companyOf', () => {
   });
 
   it('names an account with no name by its id, and leaves out what it does not hold', () => {
-    const bare = companyOf(SObject.parse({ Id: '001000000000002AAA', Name: '' }), view);
+    const bare = organizationOf(SObject.parse({ Id: '001000000000002AAA', Name: '' }), view);
     expect(bare).toEqual({
       id: '001000000000002AAA',
       name: '001000000000002AAA',
       emails: [],
       phones: [],
       addresses: [],
+      type: 'company',
       status: 'active',
       customFields: {},
     });
@@ -121,7 +126,7 @@ describe('companyOf', () => {
 });
 
 const sent = (changes: object, clear: readonly string[] = [], given = view) =>
-  accountSent(CompanyUpdate.parse(changes), given, clear);
+  accountSent(OrganizationUpdate.parse(changes), given, clear);
 
 describe('accountSent', () => {
   it('sends a domain as the website, and refuses one that differs from the website', () => {

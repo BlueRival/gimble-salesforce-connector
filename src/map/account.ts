@@ -1,4 +1,4 @@
-// Which Account fields back which unified company fields, written from:
+// Which Account fields back which unified organization fields, written from:
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/ (the Object Reference),
 // page sforce_api_objects_account.htm (Name, Website, Industry, Description, NumberOfEmployees, AnnualRevenue,
 // ParentId, OwnerId, Phone, Fax, and the parts of BillingAddress and ShippingAddress)
@@ -24,7 +24,7 @@ export const accountUnified: UnifiedFields = {
   Description: 'description',
   NumberOfEmployees: 'employeeCount',
   AnnualRevenue: 'annualRevenue',
-  ParentId: 'parentCompanyId',
+  ParentId: 'parentOrganizationId',
   OwnerId: 'ownerId',
   ...pointsUnified(accountPoints),
 };

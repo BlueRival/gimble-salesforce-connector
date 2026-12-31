@@ -35,8 +35,8 @@ const none = 0;
 const one = 1;
 
 /**
- * What emails support. An email is about one company or deal and involves any number of contacts and leads, given when
- * it is logged. It has no owner.
+ * What emails support. An email is about one organization or deal and involves any number of contacts and leads, given
+ * when it is logged. It has no owner.
  */
 export const emailFeatures: FeatureOf<'email'> = {
   modifiedSince: 'best_effort',
@@ -46,7 +46,7 @@ export const emailFeatures: FeatureOf<'email'> = {
   deletion: 'recoverable',
   deletedWindowDays,
   maxLinks: {
-    company: one,
+    organization: one,
     deal: one,
     user: none,
     pipeline: none,

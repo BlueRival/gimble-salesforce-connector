@@ -3,7 +3,7 @@
   "operation": "create",
   "input": {
     "lastName": "Example",
-    "companyName": "Example Ltd",
+    "organizationName": "Example Ltd",
     "customFields": {
       "NumberOfEmployees": {
         "type": "number",

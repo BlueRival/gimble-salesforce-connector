@@ -35,7 +35,7 @@ const lengthTypes: ReadonlySet<FieldType> = new Set(['text', 'textarea', 'email'
 const decimalTypes: ReadonlySet<FieldType> = new Set(['number', 'percent', 'money']);
 /** The Salesforce objects that are unified objects. */
 const targets: Readonly<Record<string, ObjectType>> = {
-  Account: 'company',
+  Account: 'organization',
   Contact: 'contact',
   Lead: 'lead',
   Opportunity: 'deal',

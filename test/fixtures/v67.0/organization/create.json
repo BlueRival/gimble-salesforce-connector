@@ -2,6 +2,7 @@
   "source": "https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/dome_sobject_create.htm",
   "operation": "create",
   "input": {
+    "type": "company",
     "name": "Example Ltd",
     "website": "https://www.example.com",
     "industry": "Technology",
@@ -10,7 +11,7 @@
     "annualRevenue": {
       "amount": "1500000"
     },
-    "parentCompanyId": "001000000000002AAA",
+    "parentOrganizationId": "001000000000002AAA",
     "ownerId": "005000000000001AAA",
     "phones": [
       {
@@ -103,7 +104,7 @@
       "Partner__c": {
         "type": "reference",
         "value": {
-          "objectType": "company",
+          "objectType": "organization",
           "id": "001000000000002AAA"
         }
       },

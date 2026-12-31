@@ -773,7 +773,7 @@
       "custom": false,
       "required": false,
       "readOnly": false,
-      "unifiedField": "companyName"
+      "unifiedField": "organizationName"
     },
     {
       "objectType": "lead",
@@ -1053,9 +1053,9 @@
       "required": false,
       "readOnly": true,
       "referenceTo": [
-        "company"
+        "organization"
       ],
-      "unifiedField": "convertedCompanyId"
+      "unifiedField": "convertedOrganizationId"
     },
     {
       "objectType": "lead",

@@ -60,7 +60,7 @@ const kept = { ...readWrite, clearable: false };
 
 /**
  * What tasks support. A task links to one contact or lead, or with Shared Activities on to several contacts, and to one
- * company or deal. Its due is a date. Done is read
+ * organization or deal. Its due is a date. Done is read
  * from IsClosed, which the CRM sets from the status and which cannot be written, so done is written through
  * taskStatus: as the given status when it agrees with done, or else as the default status that does. A taskStatus
  * that disagrees with done is refused.

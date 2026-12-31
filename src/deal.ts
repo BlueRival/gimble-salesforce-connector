@@ -178,7 +178,7 @@ export const dealFeatures: FeatureOf<'deal'> = {
     probability: kept,
     closeDate: required,
     lostReason: unreadable,
-    companyId: readWrite,
+    organizationId: readWrite,
     ownerId: kept,
     source: readWrite,
     pipelineId: kept,

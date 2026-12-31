@@ -116,7 +116,7 @@ describe('attendeeWrites', () => {
     const refused = (path: string) => ({ ok: false, error: { issues: [{ path }] } });
     const stranger = MeetingAttendee.parse({ email: 'ada@example.com' });
     expect(writes([], [attendee('contact', ada), stranger])).toMatchObject(refused('attendees.1'));
-    expect(writes([], [attendee('company', '001000000000001AAA')])).toMatchObject(refused('attendees.0'));
+    expect(writes([], [attendee('organization', '001000000000001AAA')])).toMatchObject(refused('attendees.0'));
     const many = Array.from({ length: 201 }, (_, index) =>
       attendee('contact', `003${String(index).padStart(12, '0')}`),
     );

@@ -1,7 +1,7 @@
 // How Salesforce leads become unified leads and back, written from:
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/ (the Object Reference),
 // page sforce_api_objects_lead.htm (Name is read only, made of the name parts; FirstName, LastName (required), Title,
-// Company, Website, LeadSource, Status, Email, Phone, MobilePhone, Fax, Street, City, State, PostalCode, Country,
+// Organization, Website, LeadSource, Status, Email, Phone, MobilePhone, Fax, Street, City, State, PostalCode, Country,
 // CountryCode; OwnerId is polymorphic, with the relationship Owner; IsConverted, ConvertedDate, ConvertedAccountId,
 // ConvertedContactId and ConvertedOpportunityId are set by a conversion only), and page sforce_api_objects_name.htm
 // (the Type of an owner names the kind of record it is, such as a user or a queue)
@@ -41,7 +41,7 @@ const textFields = {
   firstName: 'FirstName',
   lastName: 'LastName',
   title: 'Title',
-  companyName: 'Company',
+  organizationName: 'Company',
   website: 'Website',
   source: 'LeadSource',
   leadStatus: 'Status',
@@ -50,7 +50,7 @@ const textFields = {
 
 /** The records a conversion made, which only a conversion sets. */
 const convertedFields = {
-  convertedCompanyId: 'ConvertedAccountId',
+  convertedOrganizationId: 'ConvertedAccountId',
   convertedContactId: 'ConvertedContactId',
   convertedDealId: 'ConvertedOpportunityId',
 } as const;

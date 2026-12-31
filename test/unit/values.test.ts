@@ -4,7 +4,7 @@ import { readValue, writeValue } from '../../src/map/values.js';
 
 const define = (type: string, rest: object = {}) =>
   FieldDefinition.parse({
-    objectType: 'company',
+    objectType: 'organization',
     key: 'F__c',
     label: 'F',
     type,
@@ -53,9 +53,9 @@ describe('readValue', () => {
   });
 
   it('reads a reference with its unified object, and a user as an id', () => {
-    expect(readValue(define('reference', { referenceTo: ['company'] }), '001000000000001AAA', undefined)).toEqual({
+    expect(readValue(define('reference', { referenceTo: ['organization'] }), '001000000000001AAA', undefined)).toEqual({
       type: 'reference',
-      value: { objectType: 'company', id: '001000000000001AAA' },
+      value: { objectType: 'organization', id: '001000000000001AAA' },
     });
     expect(readValue(define('user'), '005000000000001AAA', undefined)).toEqual({
       type: 'user',

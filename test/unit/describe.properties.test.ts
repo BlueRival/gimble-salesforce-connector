@@ -29,7 +29,7 @@ describe('definitionOf', () => {
     await fc.assert(
       fc.property(described, (raw) => {
         const field = DescribedField.parse(raw);
-        expect(definitionOf('company', field, {}).key).toBe(field.name);
+        expect(definitionOf('organization', field, {}).key).toBe(field.name);
       }),
       runs,
     );

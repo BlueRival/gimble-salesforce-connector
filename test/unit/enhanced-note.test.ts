@@ -46,7 +46,7 @@ describe('enhanced notes', () => {
       version,
       body: 'One & two',
       bodyHtml: '<p>One &amp; two</p>',
-      links: [{ objectType: 'company', id: account }],
+      links: [{ objectType: 'organization', id: account }],
     };
     expect(got).toMatchObject({ ok: true, value });
   });
@@ -54,7 +54,7 @@ describe('enhanced notes', () => {
   it('creates a note with its links in one call, the text as HTML', async () => {
     const { http, sent } = fakeHttp([made, ...whole]);
     const to = [
-      { objectType: 'company', id: account },
+      { objectType: 'organization', id: account },
       { objectType: 'contact', id: contact },
     ];
     await notes.create?.(callContext(http, enhanced), NoteCreate.parse({ subject: 'A', body: '1 < 2\n3', links: to }));
@@ -97,7 +97,7 @@ describe('enhanced notes', () => {
 
   it('sends nothing when the links are the ones it has', async () => {
     const { http, sent } = fakeHttp([rows(row), links, ...whole]);
-    const changes = NoteUpdate.parse({ links: [{ objectType: 'company', id: account }] });
+    const changes = NoteUpdate.parse({ links: [{ objectType: 'organization', id: account }] });
     expect(await notes.update?.(callContext(http, enhanced), id, { changes, options: {} })).toMatchObject({ ok: true });
     expect(sent.every(({ method }) => method === 'GET')).toBe(true);
   });
@@ -149,7 +149,7 @@ describe('enhanced notes', () => {
 
   it('does not move a classic note to other records', async () => {
     const { http, sent } = fakeHttp([]);
-    const changes = NoteUpdate.parse({ links: [{ objectType: 'company', id: account }] });
+    const changes = NoteUpdate.parse({ links: [{ objectType: 'organization', id: account }] });
     const classic = RemoteId.parse('002000000000001AAA');
     const got = await notes.update?.(callContext(http, enhanced), classic, { changes, options: {} });
     expect(got).toMatchObject({ ok: false, error: { issues: [{ path: 'links' }] } });
@@ -173,7 +173,7 @@ describe('narrowNotes', () => {
 
   it('takes them away where it has none', async () => {
     const fields = { bodyHtml: { readable: false }, links: { writable: 'create_only' } };
-    const note = { maxLinks: { company: 1, deal: 1 }, fields };
+    const note = { maxLinks: { organization: 1, deal: 1 }, fields };
     expect(await narrowNotes({ fields: plain }, features)).toMatchObject({ ok: true, value: { note } });
   });
 

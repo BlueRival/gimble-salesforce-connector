@@ -36,7 +36,7 @@ const textFields = {
   firstName: 'FirstName',
   lastName: 'LastName',
   title: 'Title',
-  companyId: 'AccountId',
+  organizationId: 'AccountId',
   ownerId: 'OwnerId',
   birthday: 'Birthdate',
 } as const;

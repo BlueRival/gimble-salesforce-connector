@@ -479,7 +479,7 @@
       "required": false,
       "readOnly": false,
       "referenceTo": [
-        "company",
+        "organization",
         "deal"
       ],
       "unifiedField": "links"

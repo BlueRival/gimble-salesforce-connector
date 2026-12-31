@@ -2,8 +2,8 @@
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/ (the Object Reference),
 // page sforce_api_objects_leadstatus.htm (IsConverted marks the statuses a converted lead can have)
 // Seen in an org on 2026-12-27: a new deal starts in the first stage and closes at the end of the quarter, so its
-// place and its close date are written after the conversion. A lead always gets a company. An existing contact needs
-// its company.
+// place and its close date are written after the conversion. A lead always gets an organization. An existing contact
+// needs its organization.
 import {
   DealUpdate,
   type JsonObject,
@@ -29,12 +29,18 @@ const Status = z.looseObject({ ApiName: z.string().min(1) });
 const statusQuery = 'SELECT ApiName FROM LeadStatus WHERE IsConverted = true ORDER BY SortOrder LIMIT 1';
 
 /** Why the targets given are none this CRM can convert into, or nothing when they are. */
-function refusedTargets({ contact, company }: LeadConvert) {
-  if (company.mode === 'none') {
-    return fail('unsupported', 'This CRM converts a lead with a company only. Create one, or give an existing one.');
+function refusedTargets({ contact, organization }: LeadConvert) {
+  if (organization.mode === 'none') {
+    return fail(
+      'unsupported',
+      'This CRM converts a lead with an organization only. Create one, or give an existing one.',
+    );
   }
-  if (contact.mode === 'existing' && company.mode === 'create') {
-    return invalid('company', 'This CRM converts into an existing contact only with the company of that contact.');
+  if (contact.mode === 'existing' && organization.mode === 'create') {
+    return invalid(
+      'organization',
+      'This CRM converts into an existing contact only with the organization of that contact.',
+    );
   }
   return undefined;
 }
@@ -95,11 +101,11 @@ async function prepared(ctx: CallContext, id: RemoteId, input: LeadConvert): Pro
   return status.ok ? { ok: true, value: { status: status.value, dealBody: dealBody.value } } : status;
 }
 
-const idOf = (target: LeadConvert['contact'] | LeadConvert['company']) =>
+const idOf = (target: LeadConvert['contact'] | LeadConvert['organization']) =>
   target.mode === 'existing' ? target.id : undefined;
 
 const fieldsOf = (id: RemoteId, input: LeadConvert, status: string): Partial<Record<ConvertField, string>> => ({
-  ...entry('accountId', idOf(input.company)),
+  ...entry('accountId', idOf(input.organization)),
   ...entry('contactId', idOf(input.contact)),
   convertedStatus: status,
   doNotCreateOpportunity: String(input.deal === undefined),
@@ -108,7 +114,7 @@ const fieldsOf = (id: RemoteId, input: LeadConvert, status: string): Partial<Rec
   ...entry('ownerId', input.ownerId),
 });
 
-type Ids = Readonly<Partial<Record<'contact' | 'company' | 'deal', RemoteId>>>;
+type Ids = Readonly<Partial<Record<'contact' | 'organization' | 'deal', RemoteId>>>;
 
 async function converted(ctx: CallContext, fields: Partial<Record<ConvertField, string>>): Promise<Outcome<Ids>> {
   const done = await ctx.http.text(
@@ -134,13 +140,13 @@ async function converted(ctx: CallContext, fields: Partial<Record<ConvertField, 
 }
 
 /** The records the conversion made, not those that were there before. */
-const madeOf = ({ contact, company, deal }: Ids, input: LeadConvert): readonly RecordRef[] => [
+const madeOf = ({ contact, organization, deal }: Ids, input: LeadConvert): readonly RecordRef[] => [
   ...(contact === undefined || input.contact.mode === 'existing'
     ? []
     : [{ objectType: 'contact', id: contact } as const]),
-  ...(company === undefined || input.company.mode === 'existing'
+  ...(organization === undefined || input.organization.mode === 'existing'
     ? []
-    : [{ objectType: 'company', id: company } as const]),
+    : [{ objectType: 'organization', id: organization } as const]),
   ...(deal === undefined ? [] : [{ objectType: 'deal', id: deal } as const]),
 ];
 
@@ -163,12 +169,15 @@ export async function convertLead(
   const { status, dealBody } = ready.value;
   const done = await converted(ctx, fieldsOf(id, input, status));
   if (!done.ok) return done;
-  const { contact, company, deal } = done.value;
+  const { contact, organization, deal } = done.value;
   const partial = madeOf(done.value, input);
   if (contact === undefined) {
     return fail('response_invalid', 'The CRM did not name the contact of this lead.', { partial });
   }
   const finished = await finishDeal(ctx, deal, dealBody);
   if (!finished.ok) return { ...finished, error: { ...finished.error, partial } };
-  return { ok: true, value: { contactId: contact, ...entry('companyId', company), ...entry('dealId', deal) } };
+  return {
+    ok: true,
+    value: { contactId: contact, ...entry('organizationId', organization), ...entry('dealId', deal) },
+  };
 }

@@ -87,7 +87,7 @@ describe('taskOf', () => {
     expect(got).toMatchObject({ done: true, taskStatus: 'Completed', completedAt: '2026-03-05T10:00:00.000Z' });
   });
 
-  it('links a lead and a company, and leaves out a link to an object with no unified type', () => {
+  it('links a lead and an organization, and leaves out a link to an object with no unified type', () => {
     const lead = task({
       WhoId: '00Q000000000001AAA',
       Who: { Type: 'Lead' },
@@ -96,7 +96,7 @@ describe('taskOf', () => {
     });
     expect(taskOf(lead, view).links).toEqual([
       { objectType: 'lead', id: '00Q000000000001AAA' },
-      { objectType: 'company', id: '001000000000001AAA' },
+      { objectType: 'organization', id: '001000000000001AAA' },
     ]);
     const other = task({ WhoId: null, Who: null, WhatId: '500000000000001AAA', What: { Type: 'Case' } });
     expect(taskOf(other, view).links).toEqual([]);
@@ -179,7 +179,7 @@ describe('taskSent', () => {
       { objectType: 'lead', id: '00Q000000000001AAA' },
     ];
     const twoRecords = [
-      { objectType: 'company', id: '001000000000001AAA' },
+      { objectType: 'organization', id: '001000000000001AAA' },
       { objectType: 'deal', id: deal },
     ];
     for (const links of [twoPeople, twoRecords, [{ objectType: 'user', id: '005000000000001AAA' }]])

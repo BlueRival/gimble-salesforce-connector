@@ -1,6 +1,6 @@
 // Salesforce leads as unified leads. Written from:
 // https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/ (the Object Reference),
-// page sforce_api_objects_lead.htm (Name is read only; LastName and Company are required; Status cannot be empty;
+// page sforce_api_objects_lead.htm (Name is read only; LastName and Organization are required; Status cannot be empty;
 // the conversion fields are read only; a lead has no status; a deleted lead goes to the Recycle Bin and can be
 // undeleted)
 import type { Lead, LeadUpdate } from '@gimble/core';
@@ -48,7 +48,7 @@ export const leadFeatures: FeatureOf<'lead'> = {
     lastName: required,
     title: readWrite,
     ownerId: { ...readWrite, clearable: false },
-    companyName: required,
+    organizationName: required,
     website: readWrite,
     source: readWrite,
     leadStatus: { ...readWrite, clearable: false },
@@ -58,7 +58,7 @@ export const leadFeatures: FeatureOf<'lead'> = {
     converted: readOnly,
     convertedAt: unreadable,
     convertedContactId: readOnly,
-    convertedCompanyId: readOnly,
+    convertedOrganizationId: readOnly,
     convertedDealId: readOnly,
     status: readOnly,
   },

@@ -26,7 +26,7 @@ const definitions = [
   define('FirstName', 'text', { unifiedField: 'firstName' }),
   define('LastName', 'text', { unifiedField: 'lastName' }),
   define('Title', 'text', { unifiedField: 'title' }),
-  define('AccountId', 'reference', { unifiedField: 'companyId' }),
+  define('AccountId', 'reference', { unifiedField: 'organizationId' }),
   define('OwnerId', 'user', { unifiedField: 'ownerId' }),
   define('Birthdate', 'date', { unifiedField: 'birthday' }),
   define('Email', 'email', { unifiedField: 'emails' }),
@@ -67,7 +67,7 @@ const contact = SObject.parse({
 });
 
 describe('contactOf', () => {
-  it('maps a contact, with the work number as the primary phone and the account as the company', () => {
+  it('maps a contact, with the work number as the primary phone and the account as the organization', () => {
     expect(contactOf(contact, view)).toEqual({
       id: '003000000000001AAA',
       createdAt: '2026-01-02T03:04:05.000Z',
@@ -76,7 +76,7 @@ describe('contactOf', () => {
       firstName: 'Ada',
       lastName: 'Example',
       title: 'Buyer',
-      companyId: '001000000000001AAA',
+      organizationId: '001000000000001AAA',
       ownerId: '005000000000001AAA',
       birthday: '1990-04-05',
       emails: [{ address: 'ada@example.com', kind: 'other', primary: true }],
@@ -112,12 +112,12 @@ const sent = (changes: object, clear: readonly string[] = [], given = view) =>
   contactSent(ContactUpdate.parse(changes), given, clear);
 
 describe('contactSent', () => {
-  it('sends the names, the company, the birthday and the one email address', () => {
+  it('sends the names, the organization, the birthday and the one email address', () => {
     const got = sent({
       firstName: 'Ada',
       lastName: 'Example',
       title: 'Buyer',
-      companyId: '001000000000001AAA',
+      organizationId: '001000000000001AAA',
       ownerId: '005000000000001AAA',
       birthday: '1990-04-05',
       emails: [{ address: 'ada@example.com', kind: 'work', primary: true }],
