@@ -10,6 +10,7 @@ const kind = {
   read: emailOf,
   sent: emailSent,
   columns: emailColumns,
+  accountColumn: 'RelatedToId',
   where: `Status != '${draftStatus}'`,
   versioned: false,
 } as const;

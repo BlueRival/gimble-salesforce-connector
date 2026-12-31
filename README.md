@@ -196,6 +196,9 @@ new Salesforce({
   The domain is that of the website, and a domain that is written becomes the website: Salesforce has one field for
   both. Search finds accounts by exact name, and by domain: the accounts whose website has that domain, with or without
   `www.`, in any case. Search reads the records directly, so a change is found at once.
+- Person accounts, in an org that has them, are contacts without an organization, never organizations. Deals, tasks, notes
+  and emails of such a person link to the contact. Deleting the contact deletes the person account. A new contact is
+  an ordinary one.
 - Contacts: list, get, create, update and delete. First and last name, title, organization (the contact's account), owner,
   birthday, email, phones and the mailing and other addresses are read and written; the full name is read only, and
   a last name is required to create one. Every other field of the contact, standard or custom, is in
@@ -293,7 +296,7 @@ new Salesforce({
 Calls to a Developer Edition org with one currency confirmed the rest. Not checked, because that org does not have them:
 
 - The login host of sandboxes.
-- Orgs with several currencies, person accounts, and sales processes.
+- Orgs with several currencies, and sales processes.
 - Event series, and meetings made for a group.
 - That the Recycle Bin keeps the record a merged record went into.
 

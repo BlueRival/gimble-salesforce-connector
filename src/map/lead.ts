@@ -14,6 +14,7 @@ import { type Outcome } from '@gimble/core/connector';
 import { z } from 'zod';
 import type { SObject } from '../vendor/sobject.js';
 import type { UnifiedFields } from './fields.js';
+import { organizationIdOf } from './persons.js';
 import { addressesOf, addressesSent, phonesOf, phonesSent, type Points, pointsUnified } from './points.js';
 import {
   clearedSent,
@@ -101,12 +102,13 @@ function queueOwned(record: SObject): SObject {
   return { ...rest, [queueKey]: owner };
 }
 
-function detailsOf(record: SObject) {
+function detailsOf(record: SObject, { persons }: View) {
   const fields = { ...textFields, ...convertedFields };
   return Object.fromEntries(
     Object.entries(fields).flatMap(([field, key]) => {
       const value = text(record, key);
-      return value === undefined ? [] : [[field, value] as const];
+      const person = field === 'convertedOrganizationId' && organizationIdOf(value, persons) === undefined;
+      return value === undefined || person ? [] : [[field, value] as const];
     }),
   );
 }
@@ -121,7 +123,7 @@ export function leadOf(given: SObject, view: View): Lead {
     ...entry('updatedAt', instantOf(text(record, 'SystemModstamp'))),
     customFields: readCustom(record, view),
     name: text(record, 'Name') ?? record.Id,
-    ...detailsOf(record),
+    ...detailsOf(record, view),
     emails: email.success ? [email.data] : [],
     phones: phonesOf(record, leadPoints.phones),
     addresses: addressesOf(record, leadPoints.addresses),

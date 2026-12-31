@@ -30,7 +30,13 @@ import { invalid } from './map/record.js';
 import { editOf, recordHandlers } from './records.js';
 
 const kind = { objectType: 'note', sobject: 'Note' } as const;
-const classic = recordHandlers<Note, NoteUpdate>({ ...kind, read: noteOf, sent: noteSent, columns: noteColumns });
+const classic = recordHandlers<Note, NoteUpdate>({
+  ...kind,
+  read: noteOf,
+  sent: noteSent,
+  columns: noteColumns,
+  accountColumn: 'ParentId',
+});
 
 type Handler = Required<Pick<ObjectHandler<Note, NoteCreate, NoteUpdate>, 'list' | 'update'>>;
 

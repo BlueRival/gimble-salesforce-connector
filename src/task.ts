@@ -19,6 +19,7 @@ const handlers = recordHandlers<Task, TaskUpdate>({
   read: taskOf,
   sent: taskSent,
   columns: taskColumns,
+  accountColumn: 'WhatId',
   where: taskFilter,
   steps: activitySteps,
 });

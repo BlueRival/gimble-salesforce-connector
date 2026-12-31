@@ -17,6 +17,7 @@ import { dealColumns, dealOf, dealSent } from './map/deal.js';
 import { firstOpenStage, plainPipelineId } from './map/pipeline.js';
 import { invalid } from './map/record.js';
 import { everyPipeline, takesPlain } from './pipeline.js';
+import { personsAmong } from './persons.js';
 import { queryFirst } from './query.js';
 import { editOf, recordHandlers } from './records.js';
 import { nameMatch, searchBy } from './search.js';
@@ -27,6 +28,7 @@ const handlers = recordHandlers<Deal, DealUpdate>({
   read: dealOf,
   sent: dealSent,
   columns: dealColumns,
+  accountColumn: 'AccountId',
 });
 
 /** The place of a deal, and what an answer about it is reported as. */
@@ -85,26 +87,52 @@ async function create(ctx: CallContext, input: DealCreate): Promise<Outcome<Deal
 }
 
 const DealRoles = z.looseObject({
+  AccountId: z.string().nullish(),
   OpportunityContactRoles: z.looseObject({ records: z.array(RoleRow) }).nullable(),
 });
 
-/** The contact roles of a deal, or `not_found` when there is no such deal. */
-async function rolesOf(ctx: CallContext, id: RemoteId): Promise<Outcome<readonly RoleRow[]>> {
+/** What a deal is linked to: its account, and its contact roles. */
+interface Linked {
+  readonly account: string | undefined;
+  readonly roles: readonly RoleRow[];
+}
+
+/** The account and the contact roles of a deal, or `not_found` when there is no such deal. */
+async function linkedOf(ctx: CallContext, id: RemoteId): Promise<Outcome<Linked>> {
   if (salesforceId.exec(id) === null) return fail('not_found', messages[404]);
   const roles = '(SELECT Id, ContactId, IsPrimary FROM OpportunityContactRoles)';
-  const soql = `SELECT Id, ${roles} FROM Opportunity WHERE Id = '${id}'`;
+  const soql = `SELECT Id, AccountId, ${roles} FROM Opportunity WHERE Id = '${id}'`;
   const got = await queryFirst(ctx, { operation: 'deal.update', soql }, DealRoles);
   if (!got.ok) return got;
   if (got.value === undefined) return fail('not_found', messages[404]);
-  return { ok: true, value: got.value.OpportunityContactRoles?.records ?? [] };
+  const { AccountId: account, OpportunityContactRoles: rows } = got.value;
+  return { ok: true, value: { account: account ?? undefined, roles: rows?.records ?? [] } };
 }
 
-/** The writes that make the deal's contacts the ones given or cleared, or none when they are not written. */
+/** The fields to empty so that the deal leaves a person who is its account and none of the contacts wanted. */
+async function leaving(ctx: CallContext, account: string | undefined, wanted: readonly string[]) {
+  const persons = await personsAmong(ctx, 'deal.update', [account]);
+  if (!persons.ok) return persons;
+  const person = persons.value.get(account ?? '');
+  const leaves = person !== undefined && !wanted.includes(person);
+  return { ok: true, value: leaves ? ['organizationId'] : [] } as const;
+}
+
+/**
+ * The writes that make the deal's contacts the ones given or cleared, and the fields to empty with them. Both are none
+ * when the contacts are not written.
+ */
 async function contactWrites(ctx: CallContext, id: RemoteId, edit: { changes: DealUpdate; clear: readonly string[] }) {
   const wanted = edit.changes.contactIds ?? (edit.clear.includes('contactIds') ? [] : undefined);
-  if (wanted === undefined) return roleWrites(id, [], []);
-  const existing = await rolesOf(ctx, id);
-  return existing.ok ? roleWrites(id, existing.value, wanted) : existing;
+  if (wanted === undefined) return { ok: true, value: { alongside: [], emptied: [] } } as const;
+  const existing = await linkedOf(ctx, id);
+  if (!existing.ok) return existing;
+  const { account, roles } = existing.value;
+  const alongside = roleWrites(id, roles, wanted);
+  if (!alongside.ok) return alongside;
+  const emptied = await leaving(ctx, account, wanted);
+  if (!emptied.ok) return emptied;
+  return { ok: true, value: { alongside: alongside.value, emptied: emptied.value } } as const;
 }
 
 const Products = z.looseObject({ HasOpportunityLineItem: z.boolean() });
@@ -145,9 +173,11 @@ const update: NonNullable<ObjectHandler<Deal, DealCreate, DealUpdate>['update']>
   }
   const changes = await moved(ctx, id, edit.changes);
   if (!changes.ok) return changes;
-  const roles = await contactWrites(ctx, id, { changes: edit.changes, clear });
-  if (!roles.ok) return roles;
-  return handlers.update(ctx, id, { ...editOf(edit), changes: changes.value, alongside: roles.value });
+  const contacts = await contactWrites(ctx, id, { changes: edit.changes, clear });
+  if (!contacts.ok) return contacts;
+  const { alongside, emptied } = contacts.value;
+  const whole = { ...editOf(edit), clear: [...clear, ...emptied], changes: changes.value, alongside };
+  return handlers.update(ctx, id, whole);
 };
 
 export const deals: ObjectHandler<Deal, DealCreate, DealUpdate> = {

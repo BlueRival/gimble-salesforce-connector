@@ -63,7 +63,8 @@ const roles = (...records: object[]) =>
   one({ Id: id, OpportunityContactRoles: { totalSize: records.length, done: true, records } });
 const role = { Id: '00K000000000001AAA', ContactId: contact, IsPrimary: true };
 const rolesQuery =
-  'SELECT Id, (SELECT Id, ContactId, IsPrimary FROM OpportunityContactRoles) FROM Opportunity' + ` WHERE Id = '${id}'`;
+  'SELECT Id, AccountId, (SELECT Id, ContactId, IsPrimary FROM OpportunityContactRoles) FROM Opportunity' +
+  ` WHERE Id = '${id}'`;
 const edit = (changes: object, clear: string[] = []) => ({
   changes: DealUpdate.parse(changes),
   options: clear.length === 0 ? {} : { clear },

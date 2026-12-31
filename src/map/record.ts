@@ -20,13 +20,22 @@ import { CurrencyCode as Currency } from '@gimble/core';
 import { fail, type Outcome, type TenantSettings } from '@gimble/core/connector';
 import type { SObject } from '../vendor/sobject.js';
 import type { UnifiedFields } from './fields.js';
+import type { Persons } from './persons.js';
 import { readValue, writeValue } from './values.js';
 
 /** The field definitions and settings of the tenant that the mapping needs. */
 export interface View {
   readonly definitions: readonly FieldDefinition[];
   readonly settings: TenantSettings;
+  /** The person accounts that the records read link to. */
+  readonly persons?: Persons;
 }
+
+/** The field that tells a person account. An org has it only where person accounts are on. */
+export const personFlag = 'IsPersonAccount';
+
+/** The fields of the org, without the rest of the view. */
+export type Fields = Pick<View, 'definitions'>;
 
 /** One part of the body of a write, or the reason it cannot be sent. */
 export type Part = Outcome<JsonObject>;

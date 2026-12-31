@@ -19,8 +19,9 @@ import { rest, restPath, salesforceId } from './api.js';
 import { classify, messages } from './classify.js';
 import { CompositeCreated, compositeRequest, patches, recordReference, type Subrequest } from './composite.js';
 import { deletedPage } from './deleted.js';
-import { entry, text, type View } from './map/record.js';
+import { entry, type Fields, text, type View } from './map/record.js';
 import { soqlTime } from './map/time.js';
+import { personsAmong } from './persons.js';
 import { queryFirst, queryPage, read } from './query.js';
 import type { Condition } from './search.js';
 import { Created, SObject } from './vendor/sobject.js';
@@ -38,7 +39,11 @@ export interface RecordKind<Unified, Changes> {
   /** The changes that make a change of a record, in order, when the vendor does not take every change at once. */
   readonly steps?: (body: JsonObject) => readonly [JsonObject, ...JsonObject[]];
   /** The SOQL condition a row of the object meets to be one of these records, when not every row is. */
-  readonly where?: string;
+  readonly where?: string | ((fields: Fields) => string | undefined);
+  /** The column that can hold the id of an account, which may be that of a person. */
+  readonly accountColumn?: string;
+  /** The account to delete in place of the record, when the vendor deletes it that way only. */
+  readonly deletedThrough?: (ctx: CallContext, id: RemoteId, fields: Fields) => Promise<Outcome<string | undefined>>;
   /** The column that names the record a deleted record was merged into, when the object can be merged. */
   readonly mergeColumn?: string;
   /** False when the vendor lets no one change the fields a write would check the version with. */
@@ -49,6 +54,34 @@ export interface RecordKind<Unified, Changes> {
 function unified<Unified, Changes>(kind: RecordKind<Unified, Changes>, record: SObject, view: View): Unified {
   const version = kind.versioned === false ? undefined : text(record, versionColumn);
   return { ...kind.read(record, view), ...entry('version', version) };
+}
+
+/** The unified records of rows, with their links to person accounts made links to contacts. */
+async function mapped<Unified, Changes>(
+  kind: RecordKind<Unified, Changes>,
+  ctx: CallContext,
+  { operation, rows, view }: { readonly operation: string; readonly rows: readonly SObject[]; readonly view: View },
+): Promise<Outcome<readonly Unified[]>> {
+  const { accountColumn: column } = kind;
+  const accounts = column === undefined ? [] : rows.map((row) => text(row, column));
+  const persons = await personsAmong(ctx, operation, accounts);
+  if (!persons.ok) return persons;
+  const known = { ...view, persons: persons.value };
+  return { ok: true, value: rows.map((row) => unified(kind, row, known)) };
+}
+
+/** The condition a row meets to be one of these records, in this org. */
+const whereIn = <Unified, Changes>({ where }: RecordKind<Unified, Changes>, fields: Fields) =>
+  typeof where === 'function' ? where(fields) : where;
+
+/** The fields of the org when the kind depends on them, for an operation that needs no field otherwise. */
+async function fieldsFor<Unified, Changes>(
+  { objectType, where, deletedThrough }: RecordKind<Unified, Changes>,
+  ctx: CallContext,
+): Promise<Outcome<Fields>> {
+  if (typeof where !== 'function' && deletedThrough === undefined) return { ok: true, value: { definitions: [] } };
+  const definitions = await ctx.fields.definitions(objectType);
+  return definitions.ok ? { ok: true, value: { definitions: definitions.value } } : definitions;
 }
 
 /** What the mapping of one kind of record needs to know of the org. */
@@ -107,10 +140,13 @@ async function selected<Unified, Changes>(
   const wanted = typeof condition === 'function' ? condition(view.value) : condition;
   const page = {
     operation,
-    soql: `${selectOf(kind, view.value, fields)}${whereOf([kind.where, wanted])} ORDER BY Id`,
+    soql: `${selectOf(kind, view.value, fields)}${whereOf([whereIn(kind, view.value), wanted])} ORDER BY Id`,
     ...(cursor === undefined ? {} : { cursor }),
   };
-  return queryPage(ctx, page, { schema: SObject, map: (record) => unified(kind, record, view.value) });
+  const got = await queryPage(ctx, page, { schema: SObject, map: (record) => record });
+  if (!got.ok) return got;
+  const items = await mapped(kind, ctx, { operation, rows: got.value.items, view: view.value });
+  return items.ok ? { ok: true, value: { ...got.value, items: items.value } } : items;
 }
 
 function list<Unified, Changes>(
@@ -136,10 +172,15 @@ async function readBack<Unified, Changes>(
   { id, view, wanted }: { readonly id: RemoteId; readonly view: View; readonly wanted?: readonly FieldKey[] },
 ): Promise<Outcome<Unified>> {
   // The id is a Salesforce id: get and update check it, and a create's answer is parsed with the same pattern.
-  const soql = `${selectOf(kind, view, wanted)}${whereOf([`Id = '${id}'`, kind.where])}`;
-  const got = await queryFirst(ctx, { operation: `${kind.objectType}.get`, soql }, SObject);
+  const soql = `${selectOf(kind, view, wanted)}${whereOf([`Id = '${id}'`, whereIn(kind, view)])}`;
+  const operation = `${kind.objectType}.get`;
+  const got = await queryFirst(ctx, { operation, soql }, SObject);
   if (!got.ok) return got;
-  return got.value === undefined ? notFound() : { ok: true, value: unified(kind, got.value, view) };
+  if (got.value === undefined) return notFound();
+  const items = await mapped(kind, ctx, { operation, rows: [got.value], view });
+  if (!items.ok) return items;
+  const [found] = items.value;
+  return found === undefined ? notFound() : { ok: true, value: found };
 }
 
 async function get<Unified, Changes>(
@@ -211,10 +252,12 @@ const Row = z.looseObject({ Id: z.string() });
  * a change or a delete never reaches a row of another kind.
  */
 async function isOne<Unified, Changes>(
-  { objectType, sobject, where }: RecordKind<Unified, Changes>,
+  kind: RecordKind<Unified, Changes>,
   ctx: CallContext,
-  { id, operation }: { readonly id: RemoteId; readonly operation: string },
+  { id, operation, fields }: { readonly id: RemoteId; readonly operation: string; readonly fields: Fields },
 ): Promise<Outcome<void>> {
+  const { objectType, sobject } = kind;
+  const where = whereIn(kind, fields);
   if (where === undefined) return { ok: true, value: undefined };
   const soql = `SELECT Id FROM ${sobject}${whereOf([`Id = '${id}'`, where])}`;
   const got = await queryFirst(ctx, { operation: `${objectType}.${operation}`, soql }, Row);
@@ -285,10 +328,10 @@ async function update<Unified, Changes>(
   if (salesforceId.exec(id) === null) return notFound();
   const unchanged = conditionOf(expectedVersion);
   if (!unchanged.ok) return unchanged;
-  const one = await isOne(kind, ctx, { id, operation: 'update' });
-  if (!one.ok) return one;
   const view = await viewOf(ctx, kind.objectType);
   if (!view.ok) return view;
+  const one = await isOne(kind, ctx, { id, operation: 'update', fields: view.value });
+  if (!one.ok) return one;
   const body = kind.sent(changes, view.value, clear);
   if (!body.ok) return body;
   const sent = { ...inSteps(kind, id, body.value), id, unchanged: unchanged.value };
@@ -303,19 +346,42 @@ function deleting(
   {
     target,
     id,
+    account,
     unchanged,
-  }: { readonly target: Target; readonly id: RemoteId; readonly unchanged: Unchanged | undefined },
+  }: {
+    readonly target: Target;
+    readonly id: RemoteId;
+    /** The account to delete in place of the record. */
+    readonly account: string | undefined;
+    readonly unchanged: Unchanged | undefined;
+  },
 ) {
   const { objectType, sobject } = target;
   const operation = `${objectType}.delete`;
+  const own = `sobjects/${sobject}/${id}`;
+  const gone = account === undefined ? own : `sobjects/Account/${account}`;
   if (unchanged === undefined) {
-    return { ...read(recordUrl(ctx, sobject, id), operation), method: 'DELETE' } satisfies HttpRequest;
+    return { ...read(rest(ctx.credentials, gone), operation), method: 'DELETE' } satisfies HttpRequest;
   }
-  const url = restPath(`sobjects/${sobject}/${id}`);
   return compositeRequest(ctx, operation, [
-    { method: 'PATCH', url, referenceId: 'check', body: {}, httpHeaders: unchanged },
-    { method: 'DELETE', url, referenceId: recordReference },
+    { method: 'PATCH', url: restPath(own), referenceId: 'check', body: {}, httpHeaders: unchanged },
+    { method: 'DELETE', url: restPath(gone), referenceId: recordReference },
   ]);
+}
+
+/** The request that deletes a record of this kind, once it is known to be one. */
+async function removal<Unified, Changes>(
+  kind: RecordKind<Unified, Changes>,
+  ctx: CallContext,
+  { id, unchanged }: { readonly id: RemoteId; readonly unchanged: Unchanged | undefined },
+): Promise<Outcome<HttpRequest>> {
+  const fields = await fieldsFor(kind, ctx);
+  if (!fields.ok) return fields;
+  const one = await isOne(kind, ctx, { id, operation: 'delete', fields: fields.value });
+  if (!one.ok) return one;
+  const account = await kind.deletedThrough?.(ctx, id, fields.value);
+  if (account?.ok === false) return account;
+  return { ok: true, value: deleting(ctx, { target: kind, id, account: account?.value, unchanged }) };
 }
 
 async function remove<Unified, Changes>(
@@ -326,10 +392,26 @@ async function remove<Unified, Changes>(
   if (salesforceId.exec(id) === null) return notFound();
   const unchanged = conditionOf(expectedVersion);
   if (!unchanged.ok) return unchanged;
-  const one = await isOne(kind, ctx, { id, operation: 'delete' });
-  if (!one.ok) return one;
-  const done = await ctx.http.text(deleting(ctx, { target: kind, id, unchanged: unchanged.value }), classify);
+  const request = await removal(kind, ctx, { id, unchanged: unchanged.value });
+  if (!request.ok) return request;
+  const done = await ctx.http.text(request.value, classify);
   return done.ok ? { ok: true, value: undefined } : done;
+}
+
+async function listDeleted<Unified, Changes>(
+  kind: RecordKind<Unified, Changes>,
+  ctx: CallContext,
+  query: DeletedQuery,
+) {
+  const { objectType, sobject, mergeColumn } = kind;
+  const fields = await fieldsFor(kind, ctx);
+  if (!fields.ok) return fields;
+  const where = whereIn(kind, fields.value);
+  return deletedPage(
+    { objectType, sobject, ...entry('where', where), ...entry('mergeColumn', mergeColumn) },
+    ctx,
+    query,
+  );
 }
 
 /** The handlers of one kind of record, with the operations named `<objectType>.<operation>`. */
@@ -349,7 +431,7 @@ export function recordHandlers<Unified, Changes>(kind: RecordKind<Unified, Chang
     update: (ctx: CallContext, id: RemoteId, edit: Edit<Changes>) => update(kind, ctx, { id, ...edit }),
     remove: (ctx: CallContext, id: RemoteId, { expectedVersion }: { readonly expectedVersion?: string }) =>
       remove(kind, ctx, { id, expectedVersion }),
-    listDeleted: (ctx: CallContext, query: DeletedQuery) => deletedPage(kind, ctx, query),
+    listDeleted: (ctx: CallContext, query: DeletedQuery) => listDeleted(kind, ctx, query),
   };
 }
 

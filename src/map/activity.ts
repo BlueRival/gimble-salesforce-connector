@@ -10,6 +10,7 @@
 import type { JsonObject, ObjectType, RecordRef } from '@gimble/core';
 import { z } from 'zod';
 import type { SObject } from '../vendor/sobject.js';
+import { type Link, linksToContacts } from './persons.js';
 import { invalid, type Part, text, type View } from './record.js';
 
 /** The column with every person of a task, and of an event. An org has them with Shared Activities on only. */
@@ -56,16 +57,17 @@ const linksTo = (ids: readonly string[], objectType: ObjectType | undefined) =>
   objectType === undefined ? [] : ids.map((id) => ({ objectType, id }));
 
 /** The links of an activity. A link to a record that has no unified type is left out. */
-export function linksOf(record: SObject): readonly { readonly objectType: ObjectType; readonly id: string }[] {
+export function linksOf(record: SObject, { persons }: View): readonly Link[] {
   const kinds = Kinds.safeParse(record);
   if (!kinds.success) return [];
   const { Who: who, What: what } = kinds.data;
   const about = text(record, 'WhatId');
-  return [
+  const links = [
     // Only contacts are several, so the people are all of one type.
     ...linksTo(peopleOf(record), whoTypes[who?.Type ?? '']),
     ...linksTo(about === undefined ? [] : [about], whatTypes[what?.Type ?? '']),
   ];
+  return linksToContacts(links, persons);
 }
 
 /** The owner of an activity when it is a user: a queue is not a user. */

@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { collectionLimit, creating, removing, type Subrequest } from '../composite.js';
 import type { SObject } from '../vendor/sobject.js';
 import { contentField, parentTypes } from './note.js';
+import { linksToContacts, type Persons } from './persons.js';
 import { entry, invalid, text } from './record.js';
 import { instantOf } from './time.js';
 
@@ -40,8 +41,14 @@ function targetOf({ LinkedEntityId: id, LinkedEntity: entity }: LinkRow) {
   return objectType === undefined ? [] : [{ objectType, id }];
 }
 
+/** The links of a note, and the person accounts among them. */
+interface Linked {
+  readonly links: readonly LinkRow[];
+  readonly persons?: Persons;
+}
+
 /** The unified note of a note row, with its HTML and its links. */
-export function enhancedOf(record: SObject, html: string | undefined, links: readonly LinkRow[]): Note {
+export function enhancedOf(record: SObject, html: string | undefined, { links, persons }: Linked): Note {
   const changedAt = text(record, 'LastModifiedDate');
   return Note.parse({
     id: record.Id,
@@ -52,7 +59,7 @@ export function enhancedOf(record: SObject, html: string | undefined, links: rea
     ...entry('subject', text(record, 'Title')),
     ...bodyOf(html),
     ...entry('ownerId', text(record, 'OwnerId')),
-    links: links.flatMap(targetOf),
+    links: linksToContacts(links.flatMap(targetOf), persons),
   });
 }
 

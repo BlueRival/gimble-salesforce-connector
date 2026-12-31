@@ -18,6 +18,7 @@ import {
   invalid,
   joinParts,
   type Part,
+  personFlag,
   readCustom,
   text,
   type View,
@@ -56,7 +57,9 @@ function detailsOf(record: SObject) {
   return Object.fromEntries([
     ...Object.entries(textFields).flatMap(([field, key]) => {
       const value = text(record, key);
-      return value === undefined || field === 'birthday' ? [] : [[field, value] as const];
+      // The account of a person account is the person again.
+      const skipped = field === 'birthday' || (field === 'organizationId' && record[personFlag] === true);
+      return value === undefined || skipped ? [] : [[field, value] as const];
     }),
     ...(birthday.success ? [['birthday', birthday.data] as const] : []),
   ]);

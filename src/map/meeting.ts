@@ -98,7 +98,7 @@ export function meetingOf(record: SObject, view: View): Meeting {
     ...entry('updatedAt', instantOf(text(record, 'SystemModstamp'))),
     customFields: readCustom(record, view),
     ...detailsOf(record),
-    links: linksOf(record),
+    links: linksOf(record, view),
     attendees: attendeesOf(record),
   });
 }

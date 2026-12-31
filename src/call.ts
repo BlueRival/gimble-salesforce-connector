@@ -20,6 +20,7 @@ const handlers = recordHandlers<Call, CallWrite>({
   read: callOf,
   sent: callSent,
   columns: callColumns,
+  accountColumn: 'WhatId',
   where: callFilter,
   steps: activitySteps,
 });

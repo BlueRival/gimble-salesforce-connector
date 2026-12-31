@@ -18,6 +18,7 @@ const handlers = recordHandlers<Lead, LeadUpdate>({
   read: leadOf,
   sent: leadSent,
   columns: leadColumns,
+  accountColumn: 'ConvertedAccountId',
 });
 
 export const leads: LeadHandler = {

@@ -11,6 +11,7 @@ import type { Outcome } from '@gimble/core/connector';
 import { z } from 'zod';
 import type { SObject } from '../vendor/sobject.js';
 import type { UnifiedFields } from './fields.js';
+import { type Link, linksToContacts } from './persons.js';
 import {
   clearedSent,
   customSent,
@@ -58,12 +59,12 @@ export const noteColumns = (columns: readonly string[]): readonly string[] => [
 const Parent = z.looseObject({ Parent: z.looseObject({ Type: z.string() }).nullish() });
 
 /** The record a note is on, when it has a unified type. */
-function linksOf(record: SObject): readonly { readonly objectType: ObjectType; readonly id: string }[] {
+function linksOf(record: SObject, { persons }: View): readonly Link[] {
   const parent = Parent.safeParse(record);
   const type = parent.success ? parent.data.Parent?.Type : undefined;
   const objectType = type === undefined ? undefined : parentTypes[type];
   const id = text(record, 'ParentId');
-  return id === undefined || objectType === undefined ? [] : [{ objectType, id }];
+  return id === undefined || objectType === undefined ? [] : linksToContacts([{ objectType, id }], persons);
 }
 
 /** The unified note of a note row. A parent that has no unified type is left out. */
@@ -76,7 +77,7 @@ export function noteOf(record: SObject, view: View): Note {
     ...entry('subject', text(record, 'Title')),
     ...entry('body', text(record, 'Body')),
     ...entry('ownerId', text(record, 'OwnerId')),
-    links: linksOf(record),
+    links: linksOf(record, view),
   });
 }
 

@@ -19,6 +19,7 @@ import { classify, classifyConvert, messages } from './classify.js';
 import { firstPlace, plainPlace } from './deal.js';
 import { dealSent } from './map/deal.js';
 import { entry, invalid } from './map/record.js';
+import { personsAmong } from './persons.js';
 import { queryFirst, read } from './query.js';
 import { viewOf } from './records.js';
 import { type ConvertField, convertedIds, convertEnvelope } from './vendor/convert.js';
@@ -139,6 +140,14 @@ async function converted(ctx: CallContext, fields: Partial<Record<ConvertField, 
   return { ok: true, value: Object.fromEntries(ids.map(([kind, id]) => [kind, RemoteId.parse(id)])) };
 }
 
+/** The ids without the organization when it is a person, as a lead without an organization name becomes. */
+async function withoutPerson(ctx: CallContext, { organization, ...ids }: Ids): Promise<Ids> {
+  const persons = await personsAmong(ctx, operation, [organization]);
+  // The lead is converted, so an account that cannot be read is given as it is.
+  const person = persons.ok && organization !== undefined && persons.value.has(organization);
+  return organization === undefined || person ? ids : { ...ids, organization };
+}
+
 /** The records the conversion made, not those that were there before. */
 const madeOf = ({ contact, organization, deal }: Ids, input: LeadConvert): readonly RecordRef[] => [
   ...(contact === undefined || input.contact.mode === 'existing'
@@ -169,8 +178,9 @@ export async function convertLead(
   const { status, dealBody } = ready.value;
   const done = await converted(ctx, fieldsOf(id, input, status));
   if (!done.ok) return done;
-  const { contact, organization, deal } = done.value;
-  const partial = madeOf(done.value, input);
+  const ids = await withoutPerson(ctx, done.value);
+  const { contact, organization, deal } = ids;
+  const partial = madeOf(ids, input);
   if (contact === undefined) {
     return fail('response_invalid', 'The CRM did not name the contact of this lead.', { partial });
   }

@@ -6,6 +6,7 @@ import type { Contact, ContactCreate, ContactUpdate } from '@gimble/core';
 import type { FeatureOf, ObjectHandler } from '@gimble/core/connector';
 import { deletedWindowDays, readOnly, readWrite } from './features.js';
 import { contactOf, contactSent } from './map/contact.js';
+import { accountOfPerson } from './persons.js';
 import { editOf, recordHandlers } from './records.js';
 import { emailOfPerson, nameMatch, phoneOfPerson, searchBy } from './search.js';
 
@@ -15,6 +16,7 @@ const handlers = recordHandlers<Contact, ContactUpdate>({
   mergeColumn: 'MasterRecordId',
   read: contactOf,
   sent: contactSent,
+  deletedThrough: accountOfPerson,
 });
 
 export const contacts: ObjectHandler<Contact, ContactCreate, ContactUpdate> = {

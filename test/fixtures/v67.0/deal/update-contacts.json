@@ -15,7 +15,7 @@
     "method": "GET",
     "url": "https://example-co.my.salesforce.com/services/data/v67.0/query",
     "query": {
-      "q": "SELECT Id, (SELECT Id, ContactId, IsPrimary FROM OpportunityContactRoles) FROM Opportunity WHERE Id = '006000000000001AAA'"
+      "q": "SELECT Id, AccountId, (SELECT Id, ContactId, IsPrimary FROM OpportunityContactRoles) FROM Opportunity WHERE Id = '006000000000001AAA'"
     }
   },
   "responses": [

@@ -8,6 +8,8 @@ import type { Organization, OrganizationCreate, OrganizationUpdate } from '@gimb
 import { type FeatureOf, normalizeDomain, type ObjectHandler } from '@gimble/core/connector';
 import { deletedWindowDays, createOnly, readOnly, readWrite, unreadable } from './features.js';
 import { accountSent, organizationOf } from './map/organization.js';
+import { personFlag } from './map/record.js';
+import { hasPersons } from './persons.js';
 import { editOf, recordHandlers } from './records.js';
 import { type Match, nameMatch, searchBy } from './search.js';
 import { soqlContaining } from './soql.js';
@@ -18,6 +20,8 @@ const handlers = recordHandlers<Organization, OrganizationUpdate>({
   mergeColumn: 'MasterRecordId',
   read: organizationOf,
   sent: accountSent,
+  // A person account is a contact.
+  where: (fields) => (hasPersons(fields) ? `${personFlag} = false` : undefined),
 });
 
 function domainMatch(value: string): Match<Organization> {
