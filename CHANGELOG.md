@@ -1,5 +1,9 @@
 # Change log
 
+## 0.1.2 - 2026-12-31
+
+- None. Only the notes for contributors change.
+
 ## 0.1.1 - 2026-12-31
 
 - Fixed: a Salesforce person account is a contact only, with its deals and activities linked to that contact, and it can be deleted.
