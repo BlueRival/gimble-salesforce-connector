@@ -5,7 +5,7 @@
     "firstName": "Ada",
     "lastName": "Example",
     "title": "Buyer",
-    "companyName": "Example Ltd",
+    "organizationName": "Example Ltd",
     "ownerId": "005000000000001AAA",
     "website": "https://example.com",
     "source": "Web",

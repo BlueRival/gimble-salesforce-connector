@@ -67,7 +67,7 @@ describe('emailOf', () => {
       to: [],
       cc: [],
       customFields: { IsExternallyVisible: { type: 'boolean', value: true } },
-      links: [{ objectType: 'company', id: account }],
+      links: [{ objectType: 'organization', id: account }],
     });
   });
 
@@ -93,7 +93,7 @@ describe('emailOf', () => {
     const read = emailOf(email({ ...addresses, EmailMessageRelations: { records } }), view);
     expect([read.to, read.cc]).toEqual([['ada@example.org', 'ben@example.org'], ['cora@example.org']]);
     expect(read.links).toEqual([
-      { objectType: 'company', id: account },
+      { objectType: 'organization', id: account },
       { objectType: 'contact', id: '003000000000001AAA' },
       { objectType: 'lead', id: '00Q000000000001AAA' },
     ]);
@@ -155,13 +155,13 @@ describe('emailSent', () => {
   });
 
   it('sends an outbound email as not incoming', () => {
-    const sent = created({ direction: 'outbound', links: [{ objectType: 'company', id: account }] });
+    const sent = created({ direction: 'outbound', links: [{ objectType: 'organization', id: account }] });
     expect(sent).toMatchObject({ ok: true, value: { Incoming: false, RelatedToId: account } });
   });
 
   it('keeps the status sent when the caller also gives one', () => {
     const sent = created({
-      links: [{ objectType: 'company', id: account }],
+      links: [{ objectType: 'organization', id: account }],
       customFields: { Status: { type: 'text', value: '5' } },
     });
     expect(sent).toMatchObject({ ok: true, value: { Status: '3' } });
@@ -175,9 +175,9 @@ describe('emailSent', () => {
     });
   });
 
-  it('leaves the contacts and leads to their relations, and refuses a company with a deal, or another record', () => {
+  it('leaves contacts and leads to their relations, and refuses an organization with a deal, or another record', () => {
     const two = [
-      { objectType: 'company', id: account },
+      { objectType: 'organization', id: account },
       { objectType: 'deal', id: '006000000000001AAA' },
     ];
     expect(created({ links: two })).toMatchObject({ ok: false, error: { issues: [{ path: 'links' }] } });

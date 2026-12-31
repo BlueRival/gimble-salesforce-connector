@@ -44,7 +44,7 @@ describe('emails', () => {
     const { http, sent } = fakeHttp([one(record)]);
     const got = await emails.get?.(callContext(http, cache), id, {});
     expect(sent[0]?.query).toEqual({ q: `${select} WHERE Id = '${id}' AND Status != '5'` });
-    expect(got).toMatchObject({ ok: true, value: { links: [{ objectType: 'company', id: account }] } });
+    expect(got).toMatchObject({ ok: true, value: { links: [{ objectType: 'organization', id: account }] } });
   });
 
   it('logs a new email as sent, about its one record', async () => {
@@ -54,7 +54,7 @@ describe('emails', () => {
       at: '2026-01-02T03:00:00.000Z',
       to: [],
       cc: [],
-      links: [{ objectType: 'company', id: account }],
+      links: [{ objectType: 'organization', id: account }],
     });
     const got = await emails.create?.(callContext(http, cache), input);
     expect(sent[0]).toMatchObject({ method: 'POST', url: expect.stringMatching(/\/sobjects\/EmailMessage$/u) });
@@ -75,7 +75,7 @@ describe('emails', () => {
     const { http, sent } = fakeHttp([answer, one(record)]);
     const links = [
       { objectType: 'contact', id: '003000000000001AAA' },
-      { objectType: 'company', id: account },
+      { objectType: 'organization', id: account },
       { objectType: 'lead', id: '00Q000000000001AAA' },
     ];
     const input = LoggedEmailCreate.parse({ at: '2026-01-02T03:00:00.000Z', to: [], cc: [], links });

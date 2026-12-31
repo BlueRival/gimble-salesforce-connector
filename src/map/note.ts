@@ -40,7 +40,7 @@ const noteCleared: UnifiedFields = { Body: 'body' };
 
 /** The objects a note can be on that have a unified type, with that type. */
 export const parentTypes: Readonly<Record<string, ObjectType>> = {
-  Account: 'company',
+  Account: 'organization',
   Contact: 'contact',
   Lead: 'lead',
   Opportunity: 'deal',
@@ -80,7 +80,7 @@ export function noteOf(record: SObject, view: View): Note {
   });
 }
 
-const oneParent = 'A note is on exactly one company, contact, lead or deal.';
+const oneParent = 'A note is on exactly one organization, contact, lead or deal.';
 
 /** The parent of a new note. Links are given only on create. */
 function parentSent(links: readonly RecordRef[] | undefined): Part {

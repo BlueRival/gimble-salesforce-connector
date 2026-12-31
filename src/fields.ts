@@ -37,7 +37,7 @@ type Plain = 'user' | 'pipeline';
 
 /** The Salesforce object behind each other unified object, and the fields that back it. */
 const described: Readonly<Record<Exclude<ObjectType, Plain>, Described>> = {
-  company: { name: 'Account', unified: accountUnified, added: [] },
+  organization: { name: 'Account', unified: accountUnified, added: [] },
   contact: { name: 'Contact', unified: contactUnified, added: [] },
   lead: { name: 'Lead', unified: leadUnified, added: [queueDefinition('lead')] },
   deal: { name: 'Opportunity', unified: dealUnified, added: [] },

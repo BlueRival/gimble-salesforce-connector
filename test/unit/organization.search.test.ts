@@ -1,12 +1,12 @@
 import { FieldDefinition, RemoteId, SearchQuery } from '@gimble/core';
 import { type FieldCache, TenantSettings } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
-import { companies } from '../../src/company.js';
+import { organizations } from '../../src/organization.js';
 import { callContext, fakeHttp, instanceUrl } from './http.js';
 
 const define = (key: string, unifiedField: string) =>
   FieldDefinition.parse({
-    objectType: 'company',
+    objectType: 'organization',
     key,
     label: key,
     type: 'text',
@@ -28,22 +28,22 @@ const rows = (...records: object[]) => ({ totalSize: records.length, done: true,
 const select = 'SELECT Id, Name, Website FROM Account';
 const search = async (bodies: object[], query: object) => {
   const { http, sent } = fakeHttp(bodies);
-  const got = await companies.search?.(callContext(http, cache), SearchQuery.parse(query));
+  const got = await organizations.search?.(callContext(http, cache), SearchQuery.parse(query));
   return { got, sent };
 };
-/** The ids and domains of the companies a search gave. */
+/** The ids and domains of the organizations a search gave. */
 const hits = (got: Awaited<ReturnType<typeof search>>['got']) =>
   got?.ok === true ? got.value.items.map(({ id, domain }) => ({ id, domain })) : got;
 
-describe('companies.search', () => {
-  it('finds companies by name with SOQL equality, and keeps only the exact names', async () => {
+describe('organizations.search', () => {
+  it('finds organizations by name with SOQL equality, and keeps only the exact names', async () => {
     const found = rows(account(0, 'Example Ltd'), account(1, 'EXAMPLE LTD'), account(2, ' Example Ltd '));
     const { got, sent } = await search([found], { field: 'name', value: ' Example Ltd ' });
     expect(sent[0]).toMatchObject({
       method: 'GET',
       url: `${instanceUrl}/services/data/v67.0/query`,
       query: { q: `${select} WHERE Name = 'Example Ltd' ORDER BY Id` },
-      operation: 'company.search',
+      operation: 'organization.search',
       retrySafe: true,
     });
     expect(hits(got)).toEqual([
@@ -57,7 +57,7 @@ describe('companies.search', () => {
     expect(sent[0]?.query).toEqual({ q: `${select} WHERE Name = 'O\\'Brien \\\\ Sons' ORDER BY Id` });
   });
 
-  it('finds companies by domain in their website, and keeps only the same domain', async () => {
+  it('finds organizations by domain in their website, and keeps only the same domain', async () => {
     const found = rows(
       account(0, 'A', 'https://www.Example.com/about'),
       account(1, 'B', 'shop.example.com'),
@@ -81,7 +81,7 @@ describe('companies.search', () => {
     });
     expect(first.got).toMatchObject({ ok: true, value: { nextCursor: next } });
     const second = await search([rows()], { field: 'name', value: 'Example Ltd', cursor: next });
-    expect(second.sent[0]).toMatchObject({ url: `${instanceUrl}${next}`, operation: 'company.search' });
+    expect(second.sent[0]).toMatchObject({ url: `${instanceUrl}${next}`, operation: 'organization.search' });
     expect(second.got).toEqual({ ok: true, value: { items: [] } });
   });
 

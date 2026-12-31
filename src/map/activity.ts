@@ -31,7 +31,7 @@ export const activityColumns =
   ];
 
 const whoTypes: Readonly<Record<string, ObjectType>> = { Contact: 'contact', Lead: 'lead' };
-const whatTypes: Readonly<Record<string, ObjectType>> = { Account: 'company', Opportunity: 'deal' };
+const whatTypes: Readonly<Record<string, ObjectType>> = { Account: 'organization', Opportunity: 'deal' };
 
 const Kinds = z.looseObject({
   Owner: z.looseObject({ Type: z.string() }).nullish(),
@@ -74,8 +74,8 @@ export function ownerOf(record: SObject): string | undefined {
   return kinds.success && kinds.data.Owner?.Type === 'User' ? text(record, 'OwnerId') : undefined;
 }
 
-const oneEach = 'This links to at most one contact or lead, and at most one company or deal.';
-const manyContacts = 'This links to contacts or to one lead, and to at most one company or deal.';
+const oneEach = 'This links to at most one contact or lead, and at most one organization or deal.';
+const manyContacts = 'This links to contacts or to one lead, and to at most one organization or deal.';
 
 /** The links of a write that go in the field holding the given kinds of record. */
 const linksOfKinds = (links: readonly RecordRef[], kinds: Readonly<Record<string, ObjectType>>) =>

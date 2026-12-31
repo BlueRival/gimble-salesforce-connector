@@ -17,7 +17,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   - user: `User`, read only. Lists and searches leave out the user types `AutomatedProcess`, `CloudIntegrationUser` and
     `CsnOnly`. Seen in an org: a `CsnOnly` user can own nothing (`OP_WITH_INVALID_USER_TYPE_EXCEPTION`), and the other two
     can own accounts, deals, leads and tasks but no meetings (`INSUFFICIENT_ACCESS_ON_CROSS_REFERENCE_ENTITY`).
-  - company: `Account`. Person accounts (an account that is also a person) are returned as companies, with the
+  - organization: `type` is always `company`, the one kind this connector gives. `Account`. Person accounts (an account that is also a person) are returned as organizations, with the
     person fields in `customFields`; they are not returned as contacts in version 1. Every field describe gives
     that has no unified home is in `customFields`, standard fields included. `Phone` is the one work number and
     `Fax` the one fax number; `Billing...` and `Shipping...` fields are the one billing and one shipping address. An
@@ -26,20 +26,20 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     always `active`: nothing deactivates an account, a contact, a lead or a deal, and a deleted one is not listed. `domain` is read from `Website` and written to it by core's `domainToWebsite`. Records are read with a SOQL query, a get by `WHERE Id = '<id>'`,
     so a get reads the same columns as a list, relationship fields included. A create or update is read back the same
     way, since the vendor answers with the id only.
-  - contact: `Contact`. `companyId` from `AccountId`, the primary account only. `name` is `Name`, read only;
+  - contact: `Contact`. `organizationId` from `AccountId`, the primary account only. `name` is `Name`, read only;
     `LastName` is required on create. One email (`Email`, kind `other`); `Phone` is `work` and primary,
     `MobilePhone` `mobile`, `HomePhone` `home`, `OtherPhone` `other`, `Fax` `fax`; `Mailing...` and `Other...` fields
     are the one mailing and one other address. A written list sets every field of its kind and empties the kinds it
-    leaves out; what does not fit is `validation_failed`, as for companies. `birthday` from `Birthdate`. Fields with no
+    leaves out; what does not fit is `validation_failed`, as for organizations. `birthday` from `Birthdate`. Fields with no
     unified home are in `customFields`, standard ones included; `status` is always `active`; reads and read-backs are
-    SOQL queries, as for companies.
+    SOQL queries, as for organizations.
   - lead: `Lead`. The query also reads `Owner.Type`: when it is not `User`, `ownerId` is absent and the owner id is
     in `customFields.owner_queue`, a read-only `text` field that Gimble adds to the lead's definitions (the key HubSpot
-    uses). `name` is `Name`, read only; `lastName` (`LastName`) and `companyName` (`Company`) are required on create
+    uses). `name` is `Name`, read only; `lastName` (`LastName`) and `organizationName` (`Company`) are required on create
     and cannot be cleared, nor can `leadStatus` (`Status`) or `ownerId`. `website` from `Website`, `source` from
     `LeadSource`. One email (`Email`, kind `other`); `Phone` is `work` and primary, `MobilePhone` `mobile`, `Fax`
     `fax`; the address fields with no prefix (`Street`, `City`, ...) are the one address, kind `other`. `converted`
-    from `IsConverted`; `convertedCompanyId`, `convertedContactId` and `convertedDealId` from `ConvertedAccountId`,
+    from `IsConverted`; `convertedOrganizationId`, `convertedContactId` and `convertedDealId` from `ConvertedAccountId`,
     `ConvertedContactId` and `ConvertedOpportunityId`, all read only. `convertedAt` is not readable: `ConvertedDate`
     is a date, not an instant, and stays in `customFields`. `status` is always `active`.
   - deal: `Opportunity`. `contactIds` from `OpportunityContactRole`, read in the same query by the subquery `(SELECT
@@ -59,7 +59,7 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     `ALL_OR_NONE_OPERATION_ROLLED_BACK`, and classifies it by its status and code as any other answer. A write with no
     `contactIds` sends the opportunity alone, as before. `outcome` from the opportunity's `IsClosed` and `IsWon`, which
     follow its stage. `stageId` is `StageName`, `name` `Name`, `closeDate` `CloseDate` (both required on create and not
-    clearable), `amount` `Amount`, `probability` `Probability` (not clearable: an emptied one becomes that of the stage), `companyId` `AccountId`, `ownerId` `OwnerId`, `source`
+    clearable), `amount` `Amount`, `probability` `Probability` (not clearable: an emptied one becomes that of the stage), `organizationId` `AccountId`, `ownerId` `OwnerId`, `source`
     `LeadSource`. `pipelineId` is `RecordTypeId`, and `default` when that is empty; it is not sent to an org that has no such
     field. A create with no stage reads the pipelines and starts the deal in the first open stage of the one given or of
     the default one; with none open it is `validation_failed`. `amount` is read only when the
@@ -83,7 +83,7 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     no row is `not_found`. `subject` is `Subject`, `body` `Description`, `due` `ActivityDate` (`dueKinds: ['date']`;
     an instant is `validation_failed`), `taskStatus` `Status`, `priority` `Priority` (`High`, `Normal`, `Low`; any
     other value is left out), `completedAt` `CompletedDateTime` (read only). `ownerId` is `OwnerId`, read only when
-    `Owner.Type` is `User`. Links: `WhoId` is a contact or a lead and `WhatId` a company or a deal, chosen by
+    `Owner.Type` is `User`. Links: `WhoId` is a contact or a lead and `WhatId` an organization or a deal, chosen by
     `Who.Type` and `What.Type`; links to other objects are left out on read, and a write with more than one of each
     is `validation_failed`. A write of links sends both fields, null for the one left out. `done` is `IsClosed`,
     which the vendor sets from the status and which no one can write, so the features declare `done` written
@@ -100,7 +100,7 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     `FIELD_INTEGRITY_EXCEPTION`), so an update that links a lead first empties the links and then sets the lead, in one
     composite call. The version is checked by the first of the two. An activity takes 50 contacts and refuses 51.
     `maxLinks` of the three objects says 50 contacts where the tasks of the org have `WhoCount`, and 1 elsewhere; a lead,
-    a company and a deal are always one each.
+    an organization and a deal are always one each.
   - call: `Task` rows matching `TaskSubtype = 'Call' AND IsRecurrence = false`, limited as for tasks. `subject` is `Subject`, `body`
     `Description`, `ownerId` `OwnerId` (as for tasks), `at` `ActivityDate` as midnight UTC (`timePrecision: 'day'`;
     a call with no `ActivityDate` reads the UTC day of `CreatedDate`), `direction` `CallType` (`Inbound`,
@@ -135,7 +135,7 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     rows, so it goes last in the composite call when a write also names attendees. Unsettled: group events and event
     series.
   - note: `Note`, and `ContentNote` in an org that has enhanced notes (below). In `Note`, `subject` is `Title`, which the vendor requires, `body` is
-    `Body`, `ownerId` is `OwnerId` (always a user). `ParentId` is the one link: an account is a company, and a contact,
+    `Body`, `ownerId` is `OwnerId` (always a user). `ParentId` is the one link: an account is an organization, and a contact,
     lead or opportunity is itself (`Parent.Type` says which; any other parent is left out). The vendor sets `ParentId`
     only on create, so `links` is `create_only` and a note is created with exactly one link. `IsPrivate` is in
     `customFields`. `bodyHtml` is not declared. Deletion is recoverable.
@@ -155,7 +155,7 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
     unified field is `create_only` and not clearable, and an update sends `customFields` only (core lists it when the
     org has a custom field that can be written). A new email is created with `Status` `3` (Sent), the one status the
     vendor allows outside a case. There is no owner: `ownerId` is not readable. `RelatedToId` is at most one link: an
-    account is a company, an opportunity is a deal (`RelatedTo.Type` says which; any other record is left out). `to` and
+    account is an organization, an opportunity is a deal (`RelatedTo.Type` says which; any other record is left out). `to` and
     `cc` are `ToAddress` and `CcAddress`, which the vendor keeps separated by `; ` whatever separator it is sent. The
     contacts and leads an email involves are its `EmailMessageRelation` rows, of any `RelationType`, each person once,
     read by a subquery. A new email with such links is one composite call with `allOrNone`: the email, then a relation of
@@ -184,10 +184,10 @@ ContactId, IsPrimary FROM OpportunityContactRoles)`, the primary contact first; 
   digits, on every phone field the org has, then filtered exactly by core's normalizer (`immediate`). A number is kept as
   it was typed, and in an org on 2026-12-27 `LIKE` found `+1 201-555-0143`, `(201) 555-0144`, `2015550145` and
   `201.555.0146` at once, while SOSL in phone fields found none of them minutes after they were created. Such a `LIKE`
-  uses no index, so it reads every contact or lead of the org; company domain by SOQL `LIKE` on `Website`, with the
+  uses no index, so it reads every contact or lead of the org; organization domain by SOQL `LIKE` on `Website`, with the
   normalized domain anywhere in it and `%` and `_` escaped, filtered by the domain normalizer; names by SOQL equality,
   filtered by the name normalizer, because SOQL compares text without case. `Name` of a contact and a lead is made of the
-  name parts, and an org's describe gives it as `filterable` (seen on 2026-12-28). Built so far: companies by name and
+  name parts, and an org's describe gives it as `filterable` (seen on 2026-12-28). Built so far: organizations by name and
   domain, contacts and leads by email, phone and name, users by email, deals by name, all `immediate`.
 - Concurrency: `optimisticConcurrency: true` for every record but an email, whose fields nobody can change. The version
   is `LastModifiedDate`, sent as `If-Unmodified-Since`, which counts whole seconds. Seen in an org on 2026-12-27, on

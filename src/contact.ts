@@ -41,7 +41,7 @@ export const contactFeatures: FeatureOf<'contact'> = {
     lastName: { ...readWrite, requiredOnCreate: true, clearable: false },
     title: readWrite,
     ownerId: { ...readWrite, clearable: false },
-    companyId: readWrite,
+    organizationId: readWrite,
     birthday: readWrite,
     emails: readWrite,
     phones: readWrite,

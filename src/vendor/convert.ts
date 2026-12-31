@@ -45,7 +45,7 @@ function element(xml: string, name: string): string | undefined {
 
 /** The ids of the records a converted lead became. */
 export const convertedIds = (xml: string) => ({
-  company: element(xml, 'accountId'),
+  organization: element(xml, 'accountId'),
   contact: element(xml, 'contactId'),
   deal: element(xml, 'opportunityId'),
 });

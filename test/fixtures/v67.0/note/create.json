@@ -7,7 +7,7 @@
     "ownerId": "005000000000001AAA",
     "links": [
       {
-        "objectType": "company",
+        "objectType": "organization",
         "id": "001000000000001AAA"
       },
       {

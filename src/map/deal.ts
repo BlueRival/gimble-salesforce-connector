@@ -40,7 +40,7 @@ const textFields = {
   name: 'Name',
   stageId: 'StageName',
   closeDate: 'CloseDate',
-  companyId: 'AccountId',
+  organizationId: 'AccountId',
   ownerId: 'OwnerId',
   source: 'LeadSource',
 } as const;
@@ -117,7 +117,7 @@ function detailsOf(record: SObject, view: View) {
     ...entry('amount', amount.success ? { amount: amount.data, ...entry('currency', currency) } : undefined),
     ...entry('probability', probability.success ? probability.data : undefined),
     ...entry('closeDate', closeDate.success ? closeDate.data : undefined),
-    ...entry('companyId', text(record, 'AccountId')),
+    ...entry('organizationId', text(record, 'AccountId')),
     ...entry('ownerId', text(record, 'OwnerId')),
     ...entry('source', text(record, 'LeadSource')),
   };

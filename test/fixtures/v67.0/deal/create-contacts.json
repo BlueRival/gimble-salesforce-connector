@@ -8,7 +8,7 @@
     },
     "probability": "10",
     "closeDate": "2026-06-30",
-    "companyId": "001000000000001AAA",
+    "organizationId": "001000000000001AAA",
     "ownerId": "005000000000001AAA",
     "source": "Web",
     "pipelineId": "default",

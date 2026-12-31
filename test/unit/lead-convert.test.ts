@@ -5,7 +5,7 @@ import { convertLead } from '../../src/lead-convert.js';
 import { callContext, instanceUrl } from './http.js';
 
 const id = RemoteId.parse('00Q000000000001AAA');
-const company = '001000000000001AAA';
+const organization = '001000000000001AAA';
 const contact = '003000000000001AAA';
 const deal = '006000000000001AAA';
 const found = (...records: object[]) => JSON.stringify({ totalSize: records.length, done: true, records });
@@ -15,7 +15,7 @@ const stages = found({ Id: '1', ApiName: 'Proposal', IsClosed: false, IsWon: fal
 const noTypes = JSON.stringify({ recordTypeInfos: [] });
 const result = (inner: string) => `<e:Envelope><e:Body><result>${inner}</result></e:Body></e:Envelope>`;
 const made = (dealId = '<opportunityId xsi:nil="true"/>') =>
-  result(`<accountId>${company}</accountId><contactId>${contact}</contactId>${dealId}<success>true</success>`);
+  result(`<accountId>${organization}</accountId><contactId>${contact}</contactId>${dealId}<success>true</success>`);
 const withDeal = made(`<opportunityId>${deal}</opportunityId>`);
 const refusedFor = (code: string) =>
   result(
@@ -52,7 +52,7 @@ function answering(...texts: readonly string[]) {
 }
 
 const convert = (input: object) =>
-  LeadConvert.parse({ contact: { mode: 'create' }, company: { mode: 'create' }, ...input });
+  LeadConvert.parse({ contact: { mode: 'create' }, organization: { mode: 'create' }, ...input });
 
 /** The envelope a request holds, written with the credentials of the call. */
 function envelopeOf(request: HttpRequest | undefined, ctx: ReturnType<typeof callContext>): string {
@@ -60,11 +60,11 @@ function envelopeOf(request: HttpRequest | undefined, ctx: ReturnType<typeof cal
 }
 
 describe('converting a lead', () => {
-  it('makes a company and a contact, without a deal, and gives their ids', async () => {
+  it('makes an organization and a contact, without a deal, and gives their ids', async () => {
     const { ctx, sent } = answering(openLead, statuses, made());
     expect(await convertLead(ctx, id, convert({}))).toEqual({
       ok: true,
-      value: { contactId: contact, companyId: company },
+      value: { contactId: contact, organizationId: organization },
     });
     expect(sent[2]).toMatchObject({
       method: 'POST',
@@ -85,13 +85,13 @@ describe('converting a lead', () => {
     const { ctx, sent } = answering(openLead, statuses, withDeal, '');
     const input = convert({
       contact: { mode: 'existing', id: contact },
-      company: { mode: 'existing', id: company },
+      organization: { mode: 'existing', id: organization },
       deal: { name: 'A & B <"new">', pipelineId: 'default', stageId: 'Proposal', closeDate: '2026-06-30' },
       ownerId: '005000000000001AAA',
     });
     expect(await convertLead(ctx, id, input)).toMatchObject({ ok: true, value: { dealId: deal } });
     expect(envelopeOf(sent[2], ctx)).toContain(
-      `<accountId>${company}</accountId><contactId>${contact}</contactId>` +
+      `<accountId>${organization}</accountId><contactId>${contact}</contactId>` +
         '<convertedStatus>Closed - Converted</convertedStatus><doNotCreateOpportunity>false</doNotCreateOpportunity>' +
         `<leadId>${id}</leadId><opportunityName>A &amp; B &lt;&quot;new&quot;&gt;</opportunityName>` +
         '<ownerId>005000000000001AAA</ownerId>',
@@ -114,22 +114,22 @@ describe('converting a lead', () => {
     const input = convert({ deal: { name: 'x', closeDate: '2026-06-30' } });
     const failing = answering(openLead, statuses, withDeal, 'Fault');
     const unnamed = answering(openLead, statuses, withDeal.replace(contact, ''));
-    const newCompany = { objectType: 'company', id: company };
+    const newOrganization = { objectType: 'organization', id: organization };
     const newDeal = { objectType: 'deal', id: deal };
     expect(await convertLead(failing.ctx, id, input)).toMatchObject({
       ok: false,
-      error: { code: 'unavailable', partial: [{ objectType: 'contact', id: contact }, newCompany, newDeal] },
+      error: { code: 'unavailable', partial: [{ objectType: 'contact', id: contact }, newOrganization, newDeal] },
     });
     expect(await convertLead(unnamed.ctx, id, input)).toMatchObject({
       ok: false,
-      error: { code: 'response_invalid', partial: [newCompany, newDeal] },
+      error: { code: 'response_invalid', partial: [newOrganization, newDeal] },
     });
   });
 
   it('refuses what this CRM cannot convert into, before anything is sent', async () => {
     const { ctx, sent } = answering();
     const got = [
-      await convertLead(ctx, id, convert({ company: { mode: 'none' } })),
+      await convertLead(ctx, id, convert({ organization: { mode: 'none' } })),
       await convertLead(ctx, id, convert({ contact: { mode: 'existing', id: contact } })),
       await convertLead(ctx, RemoteId.parse('x'), convert({})),
     ];

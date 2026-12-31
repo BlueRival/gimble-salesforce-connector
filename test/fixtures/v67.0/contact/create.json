@@ -5,7 +5,7 @@
     "firstName": "Ada",
     "lastName": "Example",
     "title": "Buyer",
-    "companyId": "001000000000001AAA",
+    "organizationId": "001000000000001AAA",
     "ownerId": "005000000000001AAA",
     "birthday": "1990-04-05",
     "emails": [

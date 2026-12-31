@@ -25,13 +25,13 @@ const definitions = [
   define('FirstName', 'text', { unifiedField: 'firstName' }),
   define('LastName', 'text', { unifiedField: 'lastName' }),
   define('Title', 'text', { unifiedField: 'title' }),
-  define('Company', 'text', { unifiedField: 'companyName' }),
+  define('Company', 'text', { unifiedField: 'organizationName' }),
   define('Website', 'url', { unifiedField: 'website' }),
   define('LeadSource', 'enum', { unifiedField: 'source', options: [{ key: 'Web', label: 'Web', active: true }] }),
   define('Status', 'enum', { unifiedField: 'leadStatus', options: [{ key: 'Open', label: 'Open', active: true }] }),
   define('OwnerId', 'reference', { unifiedField: 'ownerId' }),
   define('IsConverted', 'boolean', { unifiedField: 'converted', readOnly: true }),
-  define('ConvertedAccountId', 'reference', { unifiedField: 'convertedCompanyId', readOnly: true }),
+  define('ConvertedAccountId', 'reference', { unifiedField: 'convertedOrganizationId', readOnly: true }),
   define('ConvertedContactId', 'reference', { unifiedField: 'convertedContactId', readOnly: true }),
   define('ConvertedOpportunityId', 'reference', { unifiedField: 'convertedDealId', readOnly: true }),
   define('ConvertedDate', 'date', { readOnly: true }),
@@ -88,7 +88,7 @@ describe('leadOf', () => {
       firstName: 'Ada',
       lastName: 'Example',
       title: 'Buyer',
-      companyName: 'Example Ltd',
+      organizationName: 'Example Ltd',
       website: 'https://example.com',
       source: 'Web',
       leadStatus: 'Open',
@@ -131,7 +131,7 @@ describe('leadOf', () => {
     );
     expect(got).toMatchObject({
       converted: true,
-      convertedCompanyId: '001000000000001AAA',
+      convertedOrganizationId: '001000000000001AAA',
       convertedContactId: '003000000000001AAA',
       convertedDealId: '006000000000001AAA',
       customFields: { ConvertedDate: { type: 'date', value: '2026-03-04' } },
@@ -156,12 +156,12 @@ describe('leadOf', () => {
 const sent = (changes: object, clear: readonly string[] = []) => leadSent(LeadUpdate.parse(changes), view, clear);
 
 describe('leadSent', () => {
-  it('sends the names, the company, the website, the source, the status, the owner and the one email', () => {
+  it('sends the names, the organization, the website, the source, the status, the owner and the one email', () => {
     const got = sent({
       firstName: 'Ada',
       lastName: 'Example',
       title: 'Buyer',
-      companyName: 'Example Ltd',
+      organizationName: 'Example Ltd',
       website: 'https://example.com',
       source: 'Web',
       leadStatus: 'Open',
@@ -214,7 +214,7 @@ describe('leadSent', () => {
   });
 
   it('empties the fields behind each unified field to clear', () => {
-    expect(sent({}, ['title', 'companyName', 'website', 'source'])).toEqual({
+    expect(sent({}, ['title', 'organizationName', 'website', 'source'])).toEqual({
       ok: true,
       value: { Title: null, Company: null, Website: null, LeadSource: null },
     });

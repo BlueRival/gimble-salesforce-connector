@@ -36,12 +36,12 @@ describe('notes', () => {
     const { http, sent } = fakeHttp([one(record)]);
     const got = await notes.get?.(callContext(http, cache), id, {});
     expect(sent[0]?.query).toEqual({ q: `${select} WHERE Id = '${id}'` });
-    expect(got).toMatchObject({ ok: true, value: { links: [{ objectType: 'company', id: account }] } });
+    expect(got).toMatchObject({ ok: true, value: { links: [{ objectType: 'organization', id: account }] } });
   });
 
   it('creates a note on its one record', async () => {
     const { http, sent } = fakeHttp([{ id }, one(record)]);
-    const input = NoteCreate.parse({ subject: 'Call summary', links: [{ objectType: 'company', id: account }] });
+    const input = NoteCreate.parse({ subject: 'Call summary', links: [{ objectType: 'organization', id: account }] });
     const got = await notes.create?.(callContext(http, cache), input);
     expect(sent[0]).toMatchObject({ method: 'POST', url: expect.stringMatching(/\/sobjects\/Note$/u) });
     expect(sent[0]?.body).toEqual({ kind: 'json', value: { Title: 'Call summary', ParentId: account } });

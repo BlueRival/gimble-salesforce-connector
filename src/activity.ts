@@ -1,5 +1,6 @@
 // How many records a task, a call or a meeting links to. Seen in a test org with Shared Activities on, 2026-12-30: 50
-// contacts are taken and 51 are refused. The lead, the company and the deal are one each, since each is in one field.
+// contacts are taken and 51 are refused. The lead, the organization and the deal are one each, since each is in one
+// field.
 import type { CallContext, ObjectFeatures, Outcome } from '@gimble/core/connector';
 import { isHidden } from './features.js';
 import { peopleCount } from './map/activity.js';
@@ -17,7 +18,7 @@ export const activityLinks = {
   meeting: none,
   note: none,
   email: none,
-  company: one,
+  organization: one,
   deal: one,
   lead: one,
   contact: sharedContacts,

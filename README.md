@@ -187,15 +187,16 @@ new Salesforce({
   log in (`IsActive` false) is archived, and is listed only when `includeArchived` is set. Lists come in Salesforce's
   page size, up to 2,000 users; `pageSize` is not used. A list of changes uses `SystemModstamp` at whole seconds, and
   Salesforce documents that this time does not change for every field change, so such a list may miss a change.
-- Companies (accounts): list, get, create, update and delete. Name, website and domain, industry, description,
-  employees, annual revenue, parent company, owner, phone and fax, and the billing and shipping addresses are read
+- The `type` of every organization is `company`.
+- Organizations (accounts): list, get, create, update and delete. Name, website and domain, industry, description,
+  employees, annual revenue, parent organization, owner, phone and fax, and the billing and shipping addresses are read
   and written. Every other field of the account, standard or custom, is in `customFields`. Salesforce keeps one work
   number, one fax number, one billing address and one shipping address on an account, so a write with more, or with a
   phone of another kind, is refused. An address of another kind goes to the first of the two places that is free. A deleted account goes to the Recycle Bin.
   The domain is that of the website, and a domain that is written becomes the website: Salesforce has one field for
   both. Search finds accounts by exact name, and by domain: the accounts whose website has that domain, with or without
   `www.`, in any case. Search reads the records directly, so a change is found at once.
-- Contacts: list, get, create, update and delete. First and last name, title, company (the contact's account), owner,
+- Contacts: list, get, create, update and delete. First and last name, title, organization (the contact's account), owner,
   birthday, email, phones and the mailing and other addresses are read and written; the full name is read only, and
   a last name is required to create one. Every other field of the contact, standard or custom, is in
   `customFields`. Salesforce keeps one email address, one number of each kind (work, mobile, home, other and fax),
@@ -204,20 +205,20 @@ new Salesforce({
   The email address is read with the kind `other`. A deleted contact goes to the Recycle Bin. Search finds
   contacts by exact email address, in any case, and by phone: the contacts one of whose numbers has exactly the same
   digits, however it is written. A country code counts as digits.
-- Leads: list, get, create, update, delete and convert. First and last name, title, company name, website, lead source, lead
+- Leads: list, get, create, update, delete and convert. First and last name, title, organization name, website, lead source, lead
   status, owner, email, phones and the address are read and written; the full name and whether the lead was converted
-  (with the company, contact and deal it became) are read only. A last name and a company name are required to create
+  (with the organization, contact and deal it became) are read only. A last name and an organization name are required to create
   one. A lead owned by a queue has no owner; the queue's id is in the custom field `owner_queue`. Salesforce keeps one
   email address, one work, one mobile and one fax number, and one address on a lead, so a write with more, or with a
   phone of another kind, is refused. The address may be of any kind. The email address and the address are read with the kind `other`. The date of a
   conversion is in `customFields`. A deleted lead goes to the Recycle Bin. Search finds leads
   by exact email address and by phone, as for contacts.
-- Converting a lead: into a new or an existing company and contact, with or without a new deal. Salesforce always gives a
-  lead a company, and takes an existing contact only together with its company. The lead gets the first status your org
+- Converting a lead: into a new or an existing organization and contact, with or without a new deal. Salesforce always gives a
+  lead an organization, and takes an existing contact only together with its organization. The lead gets the first status your org
   has for converted leads. A pipeline, a stage and a close date of the deal are written after the conversion; without them the deal
   starts in the first stage and closes at the end of the quarter. When that last write fails, the error names the
   records that were made. An owner is given to new records only. A conversion cannot be undone.
-- Deals: list, get, create, update and delete, from opportunities. Name, amount, probability, close date, company (the
+- Deals: list, get, create, update and delete, from opportunities. Name, amount, probability, close date, organization (the
   opportunity's account), owner, lead source, pipeline and stage are read and written; whether the deal is open, won or lost
   follows its stage and is read only. `closedAt` is when a closed deal came to its stage, read only. Its contacts are its contact roles, the primary contact first; writing the list
   adds and removes roles to match it and makes the first contact primary, in one call that changes everything or
@@ -229,7 +230,7 @@ new Salesforce({
   exact name.
 - Tasks: list, get, create, update and delete, from tasks that are not calls. Subject, description, due date,
   status, priority, owner and links are read and written; when the task was completed is read only. A task links to
-  at most one contact or lead and at most one company or deal, and in an org with Shared Activities on to up to 50
+  at most one contact or lead and at most one organization or deal, and in an org with Shared Activities on to up to 50
   contacts or one lead; links to other records are left out. `maxLinks` in the capabilities says which of the two holds. The due date has
   no time. Whether a task is done follows its status: writing done sends a status that agrees with it. A
   task owned by a queue has no owner. Every other field of the task, standard or custom, is in `customFields`. A
@@ -251,20 +252,20 @@ new Salesforce({
 - Notes: list, get, create, update and delete. An org with enhanced notes has them in the `ContentNote` object, and may
   still have classic ones in the `Note` object. Both are read; a new note is an enhanced one where the org has them.
   - The title, body and owner are read and written; a title is required. A deleted note goes to the Recycle Bin.
-  - An enhanced note is on any number of companies, contacts, leads and deals, which can change. It also gives its HTML,
+  - An enhanced note is on any number of organizations, contacts, leads and deals, which can change. It also gives its HTML,
     which is read only: the `body` you write is kept as plain text. Salesforce has no log of the enhanced notes that were
     deleted, so `list_deleted` gives those that the Recycle Bin still holds.
-  - A classic note is on exactly one company, contact, lead or deal, which is set when it is created and cannot change.
+  - A classic note is on exactly one organization, contact, lead or deal, which is set when it is created and cannot change.
     It has no HTML. Whether it is private is in `customFields`, read only in an org with enhanced notes.
   - A note on any other kind of record has no link to it.
 - Emails: list, get, log, update and delete, from `EmailMessage` records, which an org has with Email-to-Case or
   Enhanced Email. Drafts are left out. The subject, text and HTML bodies, sender and recipient addresses, time and direction are read
   and set when the email is logged; Salesforce lets an update of a sent email change only whether it is externally
   visible and the custom fields, so an update writes `customFields` only. A logged email is stored as sent; nothing is
-  sent. An email is about at most one company or deal, and involves up to 200 contacts and leads, which are saved with
+  sent. An email is about at most one organization or deal, and involves up to 200 contacts and leads, which are saved with
   it in one call that saves everything or nothing. It has no owner. Every other field is in `customFields`. A deleted email goes to the Recycle Bin.
 - Deleted records: every object above lists the records deleted in the last 15 days, oldest deletion first, with the
-  record a deleted company, contact or lead was merged into. When the Recycle Bin has been emptied the list goes back
+  record a deleted organization, contact or lead was merged into. When the Recycle Bin has been emptied the list goes back
   less far, and a request from before that time is refused, naming the time from which records can be listed.
 - Pipelines: list and get. Each active record type of the opportunity is a pipeline, with the stages of its sales process
   in order. One more, `default`, named "Opportunity stages", has every active stage and holds the deals without a record

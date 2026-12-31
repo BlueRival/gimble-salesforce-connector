@@ -67,7 +67,7 @@
         "Partner__c": {
           "type": "reference",
           "value": {
-            "objectType": "company",
+            "objectType": "organization",
             "id": "001000000000002AAA"
           }
         },

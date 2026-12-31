@@ -53,7 +53,7 @@ describe('noteOf', () => {
       body: 'Wants a quote by Friday',
       ownerId: '005000000000001AAA',
       customFields: { IsPrivate: { type: 'boolean', value: false } },
-      links: [{ objectType: 'company', id: account }],
+      links: [{ objectType: 'organization', id: account }],
     });
   });
 
@@ -94,7 +94,7 @@ describe('noteSent', () => {
 
   it('refuses a note with more than one link', () => {
     const links = [
-      { objectType: 'company', id: account },
+      { objectType: 'organization', id: account },
       { objectType: 'contact', id: '003000000000001AAA' },
     ];
     expect(created(links)).toMatchObject({ ok: false, error: { issues: [{ path: 'links' }] } });

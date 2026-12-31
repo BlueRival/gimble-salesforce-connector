@@ -175,14 +175,14 @@ describe('the attendees of a meeting', () => {
   it('are changed before the links, which would take the row of a contact away', async () => {
     const linked = { ...invited(contact, 'New'), Status: null, IsInvitee: false, IsParent: true };
     const { http, sent } = fakeHttp([one(linked), found, {}, one(record)]);
-    const company = '001000000000001AAA';
-    const toCompany = [{ objectType: 'company', id: company }];
-    const changes = MeetingUpdate.parse({ subject: 'Moved', links: toCompany, attendees: attendees.slice(0, 1) });
+    const organization = '001000000000001AAA';
+    const toOrganization = [{ objectType: 'organization', id: organization }];
+    const changes = MeetingUpdate.parse({ subject: 'Moved', links: toOrganization, attendees: attendees.slice(0, 1) });
     expect(await meetings.update?.(callContext(http, cache), id, { changes, options: {} })).toMatchObject({ ok: true });
     expect(bodiesOf(sent[2])).toEqual([
       { Subject: 'Moved' },
       expect.objectContaining({ records: [{ attributes, id: linked.Id, IsInvitee: true, Status: 'New' }] }),
-      { WhoId: null, WhatId: company },
+      { WhoId: null, WhatId: organization },
     ]);
   });
 

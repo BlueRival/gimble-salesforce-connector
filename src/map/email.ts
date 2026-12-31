@@ -40,7 +40,7 @@ export const sentStatus = '3';
 export const draftStatus = '5';
 
 /** The records an email can be about that have a unified type, with that type. */
-const relatedTypes: Readonly<Record<string, ObjectType>> = { Account: 'company', Opportunity: 'deal' };
+const relatedTypes: Readonly<Record<string, ObjectType>> = { Account: 'organization', Opportunity: 'deal' };
 
 /** The people an email can involve that have a unified type, with that type. */
 const personTypes: Readonly<Record<string, ObjectType>> = { Contact: 'contact', Lead: 'lead' };
@@ -114,7 +114,8 @@ export function emailOf(record: SObject, view: View): LoggedEmail {
   });
 }
 
-const oneRecord = 'An email is about at most one company or deal, and involves contacts and leads. Give no other link.';
+const oneRecord =
+  'An email is about at most one organization or deal, and involves contacts and leads. Give no other link.';
 const isPerson = ({ objectType }: RecordRef) => Object.values(personTypes).includes(objectType);
 
 /** The record a new email is about. Links are given only on create. */

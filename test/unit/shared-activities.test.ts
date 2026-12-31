@@ -115,7 +115,7 @@ describe('narrowActivities', () => {
     ...cache,
     definitions: async () => ({ ok: false, error: { code, message: 'no', retryable: false } }),
   });
-  const limits = (contact: number) => ({ maxLinks: { lead: 1, company: 1, deal: 1, contact, task: 0 } });
+  const limits = (contact: number) => ({ maxLinks: { lead: 1, organization: 1, deal: 1, contact, task: 0 } });
 
   it('says that an activity takes 50 contacts where the org has Shared Activities', async () => {
     const got = await narrowActivities({ fields: cache }, features);
