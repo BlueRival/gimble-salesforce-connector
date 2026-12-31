@@ -1,3 +1,4 @@
+import { fail } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { authFor } from '../../src/auth.js';
 import { authContext, fakeHttp } from './http.js';
@@ -137,6 +138,14 @@ describe('auth', () => {
     const got = await oauth().refresh(authContext(http), accessOnly);
     expect(!got.ok && got.error.code).toBe('auth_required');
     expect(sent).toEqual([]);
+  });
+
+  it('passes on that a refresh or an exchange failed', async () => {
+    const failed = fail('unavailable', 'The CRM is down.');
+    const down = { json: async () => Promise.resolve(failed), text: async () => Promise.resolve(failed) };
+    expect(await oauth().refresh(authContext(down), signedIn)).toEqual(failed);
+    expect(await oauth().exchange(authContext(down), callback)).toEqual(failed);
+    expect(await oauth().revoke(authContext(down), signedIn)).toEqual(failed);
   });
 
   it('revokes the refresh token at the instance, which ends its access tokens too', async () => {

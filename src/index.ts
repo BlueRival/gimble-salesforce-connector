@@ -71,7 +71,7 @@ export class Salesforce implements CrmConnector {
   readonly limits: CrmConnector['limits'];
   readonly timeoutMs: number | undefined;
 
-  constructor(options: SalesforceOptions) {
+  constructor(options: SalesforceOptions = {}) {
     const given = checked(options);
     this.auth = authFor(given);
     this.defaultVersion = given.defaultVersion ?? API_VERSION;

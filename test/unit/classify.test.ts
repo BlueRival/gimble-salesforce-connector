@@ -62,6 +62,11 @@ describe('classify', () => {
     });
   });
 
+  it.each(['invalid_client', 'invalid_client_id'])('reads the error %s of the app as a new sign-in needed', (name) => {
+    const got = json(400, { error: name, error_description: 'invalid client credentials' });
+    expect(got).toMatchObject({ kind: 'error', error: { code: 'auth_required' } });
+  });
+
   it('reads 409 and 412 as conflicts', () => {
     expect([code(409), code(412)]).toEqual(['conflict', 'conflict']);
   });

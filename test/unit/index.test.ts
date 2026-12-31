@@ -16,6 +16,10 @@ describe('Salesforce', () => {
     expect(connector.timeoutMs).toBeUndefined();
   });
 
+  it('refuses an app with a client id and no secret', () => {
+    expect(() => new Salesforce({ clientId: 'client-1' })).toThrow('together, or neither');
+  });
+
   it('uses the version the options name', () => {
     expect(
       new Salesforce({ clientId: 'client-1', clientSecret: 'secret-1', defaultVersion: 'v67.0' }).defaultVersion,

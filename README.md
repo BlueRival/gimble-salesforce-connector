@@ -16,7 +16,10 @@
 
 ## Setup
 
-You need a Salesforce org to register your app in, on Professional, Enterprise, Performance, Unlimited or Developer Edition,
+There are two ways to link an org. In the browser, people sign in through an app of yours, which steps 2 and 3 set up. With
+a client id and secret, your customer makes an app in their own org and nobody signs in, so you can skip step 2.
+
+For the first, you need a Salesforce org to register your app in, on Professional, Enterprise, Performance, Unlimited or Developer Edition,
 and a user with the permission "Create, edit, and delete External Client Apps". A Developer Edition org is free.
 
 ### 1. Install
@@ -48,14 +51,14 @@ From Salesforce Help:
 
 `new Salesforce(options)` takes these.
 
-| Option           | Required | What it is                                                                                      |
-| ---------------- | -------- | ----------------------------------------------------------------------------------------------- |
-| `clientId`       | yes      | The consumer key of the app.                                                                    |
-| `clientSecret`   | yes      | The consumer secret of the app.                                                                 |
-| `loginHost`      | no       | Where users sign in. The default is `login.salesforce.com`.                                     |
-| `defaultVersion` | no       | The version of Salesforce's API for new connections. There is one so far, which is the default. |
-| `limits`         | no       | The request limits, in place of the ones under [Request limits](#request-limits).               |
-| `timeoutMs`      | no       | How long one try of a request may take, in milliseconds. The default is 30,000.                 |
+| Option           | Required    | What it is                                                                                      |
+| ---------------- | ----------- | ----------------------------------------------------------------------------------------------- |
+| `clientId`       | with an app | The consumer key of your app. With it and the secret, people can sign in through the browser.   |
+| `clientSecret`   | with an app | The consumer secret of your app.                                                                |
+| `loginHost`      | no          | Where users sign in. The default is `login.salesforce.com`.                                     |
+| `defaultVersion` | no          | The version of Salesforce's API for new connections. There is one so far, which is the default. |
+| `limits`         | no          | The request limits, in place of the ones under [Request limits](#request-limits).               |
+| `timeoutMs`      | no          | How long one try of a request may take, in milliseconds. The default is 30,000.                 |
 
 Pass an org's My Domain host (`<name>.my.salesforce.com`) as `loginHost` when its users sign in there. A sandbox needs its own:
 `<name>--<sandbox>.sandbox.my.salesforce.com`. `test.salesforce.com` is not accepted.
@@ -84,7 +87,7 @@ const salesforce = core.connector('salesforce');
 
 ### 5. Link an account
 
-Send the person to `url`, and keep `id` with your customer:
+With your app, in the browser. Send the person to `url`, and keep `id` with your customer:
 
 ```js
 const { id, url } = await salesforce.auth.oauth.create({
@@ -92,6 +95,17 @@ const { id, url } = await salesforce.auth.oauth.create({
   successUrl: 'https://app.example.com/crm/linked',
   failureUrl: 'https://app.example.com/crm/not-linked',
 });
+```
+
+With an app of the customer. This works with your app and without one:
+
+```js
+const made = await salesforce.auth.clientCredentials.create({
+  myDomain: 'example.my.salesforce.com',
+  clientId: '...',
+  clientSecret: '...',
+});
+// { ok: true, id: '...' }
 ```
 
 Then read and write:
@@ -105,8 +119,17 @@ What each of these does is in the [README of `@gimble/core`](https://github.com/
 
 ### 6. What your customer does
 
-They sign in to Salesforce and approve the app. Each sign-in links one org, with the rights of the user who signed in, and
+In the browser: they sign in to Salesforce and approve the app. Each sign-in links one org, with the rights of the user who signed in, and
 that user needs access to the API. With a packaged app, an admin installs the package in their org first.
+
+With a client id and secret, an admin of their org does this once:
+
+1. In Setup, open **App Manager**, click **New External Client App**, and make a **Local** app with **Enable OAuth** and the
+   scope that shows `api` in parentheses. Salesforce asks for a callback URL, which this sign-in does not use.
+2. In the app's **Settings**, under **Flow Enablement**, select **Enable Client Credentials Flow**.
+3. In the app's **Policies**, select **Enable Client Credentials Flow** again and name the user to run as. The link has the
+   rights of that user, who needs access to the API.
+4. Give you the consumer key, the consumer secret, and the My Domain address, which is in Setup under **My Domain**.
 
 ### How the sign-in behaves
 
@@ -114,6 +137,8 @@ that user needs access to the API. With a packaged app, an admin installs the pa
 - Salesforce does not say when an access token expires: it lasts as long as the org's session timeout. When a request
   is refused for the token, the connector gets a new one with the refresh token. Revoking a link revokes the refresh
   token, which ends its access tokens too.
+- A link with a client id and secret has no refresh token. The connector asks for each new token with the id and secret, which
+  the core stores encrypted. Deleting the link ends its access token.
 
 ## Request limits
 

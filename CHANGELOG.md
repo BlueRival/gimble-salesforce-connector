@@ -1,5 +1,10 @@
 # Change log
 
+## 0.0.31 - 2026-12-31
+
+- Sign in with the client id and secret of an app in the customer's own org.
+- Fixed: `loginHost` refused the My Domain hosts of developer orgs.
+
 ## 0.0.30 - 2026-12-30
 
 - Internal: a test and notes on how Salesforce replaces refresh tokens.
