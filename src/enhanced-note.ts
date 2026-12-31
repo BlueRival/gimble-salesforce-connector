@@ -28,6 +28,7 @@ import { enhancedOf, LinkRow, linkWrites, noteFields } from './map/enhanced-note
 import { contentField } from './map/note.js';
 import { entry, text } from './map/record.js';
 import { soqlTime } from './map/time.js';
+import { personsAmong } from './persons.js';
 import { foreignCursor, queryFirst, queryWhole, read } from './query.js';
 import { DeletedRow } from './vendor/deleted.js';
 import { SObject } from './vendor/sobject.js';
@@ -90,7 +91,13 @@ async function notesOf(ctx: CallContext, operation: string, rows: readonly SObje
   if (!texts.ok) return texts;
   const links = await linksOf(ctx, operation, ids);
   if (!links.ok) return links;
-  const linked = (id: string) => links.value.filter(({ ContentDocumentId }) => ContentDocumentId === id);
+  const accounts = links.value.map(({ LinkedEntityId }) => LinkedEntityId);
+  const persons = await personsAmong(ctx, operation, accounts);
+  if (!persons.ok) return persons;
+  const linked = (id: string) => ({
+    links: links.value.filter(({ ContentDocumentId }) => ContentDocumentId === id),
+    persons: persons.value,
+  });
   return ok(rows.map((row) => enhancedOf(row, texts.value.get(row.Id), linked(row.Id))));
 }
 

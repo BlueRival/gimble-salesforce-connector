@@ -82,7 +82,7 @@ export function taskOf(record: SObject, view: View): Task {
     ...entry('updatedAt', instantOf(text(record, 'SystemModstamp'))),
     customFields: readCustom(record, view),
     ...detailsOf(record),
-    links: linksOf(record),
+    links: linksOf(record, view),
     done: Object.entries(record).some(([key, value]) => key === 'IsClosed' && value === true),
   });
 }

@@ -76,7 +76,7 @@ export function callOf(record: SObject, view: View): Call {
     ...entry('updatedAt', instantOf(text(record, 'SystemModstamp'))),
     customFields: readCustom(record, view),
     ...detailsOf(record),
-    links: linksOf(record),
+    links: linksOf(record, view),
   });
 }
 

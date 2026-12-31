@@ -17,6 +17,7 @@ const handlers = recordHandlers<Meeting, MeetingWrite>({
   read: meetingOf,
   sent: meetingSent,
   columns: (fields) => [...activityColumns('EventWhoIds')(fields), attendeeColumns],
+  accountColumn: 'WhatId',
   // Every user who is invited gets an event of their own, which is the same meeting again.
   where: 'IsChild = false',
   steps: activitySteps,

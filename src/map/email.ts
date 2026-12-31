@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { collectionLimit, createdId, creating, type Subrequest } from '../composite.js';
 import type { SObject } from '../vendor/sobject.js';
 import type { UnifiedFields } from './fields.js';
+import { type Link, linksToContacts } from './persons.js';
 import { customSent, entry, invalid, joinParts, type Part, readCustom, text, type View } from './record.js';
 import { instantOf } from './time.js';
 
@@ -58,11 +59,6 @@ const Related = z.looseObject({ RelatedTo: z.looseObject({ Type: z.string() }).n
 const Relation = z.looseObject({ RelationId: z.string().nullable(), RelationObjectType: z.string().nullable() });
 const Relations = z.looseObject({ EmailMessageRelations: z.looseObject({ records: z.array(Relation) }) });
 const Incoming = z.looseObject({ Incoming: z.boolean() });
-
-interface Link {
-  readonly objectType: ObjectType;
-  readonly id: string;
-}
 
 /** The record an email is about, when it has a unified type. */
 function subjectOf(record: SObject): readonly Link[] {
@@ -110,7 +106,7 @@ export function emailOf(record: SObject, view: View): LoggedEmail {
     ...entry('direction', directionOf(record)),
     to: addressesOf(record, 'ToAddress'),
     cc: addressesOf(record, 'CcAddress'),
-    links: [...subjectOf(record), ...peopleOf(record)],
+    links: linksToContacts([...subjectOf(record), ...peopleOf(record)], view.persons),
   });
 }
 

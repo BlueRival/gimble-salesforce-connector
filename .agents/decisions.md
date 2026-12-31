@@ -17,8 +17,8 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   - user: `User`, read only. Lists and searches leave out the user types `AutomatedProcess`, `CloudIntegrationUser` and
     `CsnOnly`. Seen in an org: a `CsnOnly` user can own nothing (`OP_WITH_INVALID_USER_TYPE_EXCEPTION`), and the other two
     can own accounts, deals, leads and tasks but no meetings (`INSUFFICIENT_ACCESS_ON_CROSS_REFERENCE_ENTITY`).
-  - organization: `type` is always `company`, the one kind this connector gives. `Account`. Person accounts (an account that is also a person) are returned as organizations, with the
-    person fields in `customFields`; they are not returned as contacts in version 1. Every field describe gives
+  - organization: `type` is always `company`, the one kind this connector gives. `Account`. A person account (one person kept as an account and a
+    contact in one, `IsPersonAccount`) is a contact, never an organization: see person accounts below. Every field describe gives
     that has no unified home is in `customFields`, standard fields included. `Phone` is the one work number and
     `Fax` the one fax number; `Billing...` and `Shipping...` fields are the one billing and one shipping address. An
     address of any other kind goes to the first free place, on contacts and leads too. A write with a phone of another
@@ -33,6 +33,15 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     leaves out; what does not fit is `validation_failed`, as for organizations. `birthday` from `Birthdate`. Fields with no
     unified home are in `customFields`, standard ones included; `status` is always `active`; reads and read-backs are
     SOQL queries, as for organizations.
+  - person accounts, only in an org whose `Account` and `Contact` have `IsPersonAccount`: given as contacts, without
+    an `organizationId`, since their account is the person again. Queries of organizations ask for
+    `IsPersonAccount = false`. A link of a deal, activity, note, email or converted lead to the account of a person is
+    given as a link to `PersonContactId`, found with one more query for the page, and only when a record names an
+    account. A deal whose account is a person has that contact in `contactIds`; writing `contactIds` without it empties
+    `AccountId`. Salesforce keeps one account on a deal, so giving the deal an organization takes such a person off it.
+    A delete of the contact is refused by Salesforce (`INVALID_PERSON_ACCOUNT_OPERATION`), so the account is deleted,
+    with the version checked on the contact. Gimble creates no person accounts: a new contact is an ordinary one. All
+    seen in an org on 2026-12-30.
   - lead: `Lead`. The query also reads `Owner.Type`: when it is not `User`, `ownerId` is absent and the owner id is
     in `customFields.owner_queue`, a read-only `text` field that Gimble adds to the lead's definitions (the key HubSpot
     uses). `name` is `Name`, read only; `lastName` (`LastName`) and `organizationName` (`Company`) are required on create

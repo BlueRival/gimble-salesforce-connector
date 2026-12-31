@@ -18,6 +18,7 @@ import type { Outcome } from '@gimble/core/connector';
 import { z } from 'zod';
 import type { SObject } from '../vendor/sobject.js';
 import type { UnifiedFields } from './fields.js';
+import { organizationIdOf } from './persons.js';
 import { plainPipelineId } from './pipeline.js';
 import {
   clearedSent,
@@ -73,12 +74,18 @@ const Roles = z.looseObject({
   }),
 });
 
-/** The contacts of a deal, the primary one first. */
-function contactsOf(record: SObject): readonly string[] {
+/** The contacts of a deal: the primary one, then the person its account is, then the others. */
+function contactsOf(record: SObject, { persons }: View): readonly string[] {
   const roles = Roles.safeParse(record);
-  if (!roles.success) return [];
-  const rows = roles.data.OpportunityContactRoles.records;
-  return [...rows.filter((row) => row.IsPrimary), ...rows.filter((row) => !row.IsPrimary)].map((row) => row.ContactId);
+  const rows = roles.success ? roles.data.OpportunityContactRoles.records : [];
+  const [primary, others] = [rows.filter((row) => row.IsPrimary), rows.filter((row) => !row.IsPrimary)];
+  const person = persons?.get(text(record, 'AccountId') ?? '');
+  const ids = [
+    ...primary.map((row) => row.ContactId),
+    ...(person === undefined ? [] : [person]),
+    ...others.map((row) => row.ContactId),
+  ];
+  return [...new Set(ids)];
 }
 
 const flag = (record: SObject, key: string) => Object.entries(record).some(([name, value]) => name === key && value);
@@ -117,7 +124,7 @@ function detailsOf(record: SObject, view: View) {
     ...entry('amount', amount.success ? { amount: amount.data, ...entry('currency', currency) } : undefined),
     ...entry('probability', probability.success ? probability.data : undefined),
     ...entry('closeDate', closeDate.success ? closeDate.data : undefined),
-    ...entry('organizationId', text(record, 'AccountId')),
+    ...entry('organizationId', organizationIdOf(text(record, 'AccountId'), view.persons)),
     ...entry('ownerId', text(record, 'OwnerId')),
     ...entry('source', text(record, 'LeadSource')),
   };
@@ -139,7 +146,7 @@ export function dealOf(record: SObject, view: View): Deal {
     stageId: text(record, 'StageName'),
     outcome: outcomeOf(record),
     ...entry('closedAt', closedAtOf(record)),
-    contactIds: contactsOf(record),
+    contactIds: contactsOf(record, view),
     status: 'active',
   });
 }
