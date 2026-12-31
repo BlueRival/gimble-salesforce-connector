@@ -1,6 +1,6 @@
 {
   "name": "@gimble/salesforce",
-  "version": "0.0.31",
+  "version": "0.0.32",
   "type": "module",
   "description": "The Salesforce connector for Gimble.",
   "homepage": "https://bluerival.com/oss/gimble/crms#salesforce",
